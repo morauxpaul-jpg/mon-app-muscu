@@ -11,6 +11,10 @@
     <span class="s-73e788">· <span x-text="quotaLeft"></span>/<span>{{ quota_limit }}</span> génération(s) restante(s) cette semaine</span>
   </p>
 
+  {% if request.args.get('err') == 'trop' %}
+    <div class="card label-icon gen-alerte"><svg class="icon icon-sm icon-danger"><use href="/static/img/icons.svg#x"/></svg>Trop de séances : ton programme en aurait plus de {{ max_seances }}. Supprime des séances qui ne servent plus, ou adopte ce programme à la place.</div>
+  {% endif %}
+
   {# ── Formulaire ─────────────────────────────────────────────── #}
   <div class="card gen-form" x-show="!program">
     <label class="gen-field">
@@ -203,8 +207,17 @@
           x-ref="adopt" @click="confirmAdopt($event)">Adopter ce programme</button>
       </form>
     </div>
+    {# Ajouter : un nouveau programme à côté, le programme en cours et son
+       planning ne bougent pas (core/programmes_dossiers.ajouter_a_cote). #}
+    <form class="gen-ajout" method="post" action="/generator/apply">
+      <input type="hidden" name="program" :value="programmeJson()">
+      <input type="hidden" name="mode" value="add">
+      <button type="submit" class="btn label-icon s-046678" data-haptic="1">
+        <svg class="icon icon-sm"><use href="/static/img/icons.svg#plus"/></svg>Ajouter en plus de mon programme
+      </button>
+    </form>
     <p class="s-34fc29">
-      Adopter remplace ton programme en cours. Tes autres programmes et ton historique sont conservés.
+      Adopter remplace ton programme en cours. Ajouter le garde : ses séances arrivent dans un programme à part, sans jour, et ton planning ne change pas. Tes autres programmes et ton historique sont conservés.
     </p>
   </div>
 </div>
@@ -223,6 +236,8 @@
   /* display:grid en CSS (pas en inline) : x-show d'Alpine efface le display
      inline en s'affichant, ce qui cassait le gap → champs collés/superposés. */
   .gen-form { display:grid; gap:12px; }
+  .gen-ajout { margin: 0 0 4px; }
+  .gen-alerte { color: var(--danger); font-size: 0.85rem; }
   .gen-field { display:flex; flex-direction:column; gap:5px; }
   .gen-field > span { font-size:0.78rem; color:var(--text-2); font-weight:500; }
   .gen-exo { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 0; border-bottom:0.5px solid var(--border-subtle); }
