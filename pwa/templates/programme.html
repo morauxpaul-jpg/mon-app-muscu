@@ -40,6 +40,8 @@
   </div>
   {% if request.args.get('program_changed') %}
     <div class="card label-icon s-578371"><svg class="icon icon-sm icon-success"><use href="/static/img/icons.svg#check-circle"/></svg>Nouveau programme chargé.</div>
+  {% elif request.args.get('program_added') %}
+    <div class="card label-icon s-578371 prog-ajoute"><svg class="icon icon-sm icon-success"><use href="/static/img/icons.svg#check-circle"/></svg>Programme ajouté à côté du tien, sans toucher à ton planning. Fais ses séances depuis l'onglet Séance, ou donne-leur un jour dans « Ma semaine ».</div>
   {% endif %}
   {% if request.args.get('import_err') == 'parse' %}
     <div class="card label-icon s-0f9a58"><svg class="icon icon-sm icon-danger"><use href="/static/img/icons.svg#x"/></svg>Fichier illisible (JSON invalide).</div>
@@ -116,6 +118,16 @@
               @click="creerProgramme()">
         <svg class="icon icon-sm"><use href="/static/img/icons.svg#plus"/></svg>Créer
       </button>
+    </div>
+    {# Ajouter un programme tout prêt (catalogue) ou généré, EN PLUS du
+       programme en cours : ouvre le catalogue en mode « Ajouter en plus ». #}
+    <div class="prog-ajout-catalogue">
+      <button type="button" class="btn label-icon" @click="ouvrirCatalogueAjout()">
+        <svg class="icon icon-sm"><use href="/static/img/icons.svg#clipboard-list"/></svg>Ajouter un programme du catalogue{% if not is_vip %} <span class="badge-pro s-391ef1">PRO</span>{% endif %}
+      </button>
+      <a class="btn label-icon" href="/generator">
+        <svg class="icon icon-sm"><use href="/static/img/icons.svg#sparkle"/></svg>Générer{% if not is_vip %} <span class="badge-pro s-391ef1">PRO</span>{% endif %}
+      </a>
     </div>
     {% if not is_vip %}
       <p class="s-7566f6" x-show="!canAddProgramme()">
@@ -288,10 +300,10 @@
      voir changeProgramme dans static/js/programme.js. #}
   <details class="card s-eaaf71">
     <summary class="s-b52505">
-      <svg class="icon icon-sm icon-accent"><use href="/static/img/icons.svg#refresh"/></svg>Changer de programme (catalogue)
+      <svg class="icon icon-sm icon-accent"><use href="/static/img/icons.svg#refresh"/></svg>Catalogue de programmes (ajouter ou changer)
     </summary>
-  <div id="change-program" class="card s-64b672" x-data="changeProgramme">
-    <h3 class="label-icon"><svg class="icon icon-md icon-accent"><use href="/static/img/icons.svg#refresh"/></svg>Changer de programme</h3>
+  <div id="change-program" class="card s-64b672" x-data="changeProgramme" @catalogue-ajout.window="modeAjout()">
+    <h3 class="label-icon"><svg class="icon icon-md icon-accent"><use href="/static/img/icons.svg#refresh"/></svg>Catalogue de programmes</h3>
     {% if current_program_meta %}
       <p class="s-ef3b7e">Programme actuel : <strong class="s-a80552">{{ current_program_meta.title }}</strong> — {{ current_program_meta.subtitle }}</p>
     {% else %}
@@ -299,10 +311,13 @@
     {% endif %}
 
     <button type="button" class="btn primary s-046678" @click="open = !open"
-            x-text="open ? 'Fermer' : 'Changer de programme'"></button>
+            x-text="open ? 'Fermer' : 'Voir les programmes'"></button>
 
     <div class="s-d6f2af" x-show="open" x-transition>
       <div class="s-ac52d8">
+        <label class="btn s-6d409c" :class="{ primary: mode==='add' }">
+          <input type="radio" value="add" x-model="mode" style="display:none;">Ajouter en plus{% if not is_vip %} <span class="badge-pro s-391ef1">PRO</span>{% endif %}
+        </label>
         <label class="btn s-6d409c" :class="{ primary: mode==='replace' }">
           <input type="radio" value="replace" x-model="mode" style="display:none;">Remplacer
         </label>
@@ -311,6 +326,7 @@
         </label>
       </div>
       <p class="s-8f7368">
+        <span x-show="mode==='add'">Le programme arrive à côté du tien, dans son propre dossier. Ton programme et ton planning ne changent pas.</span>
         <span x-show="mode==='replace'">Les séances du programme en cours seront remplacées. Tes autres programmes restent.</span>
         <span x-show="mode==='merge'">Les séances actuelles sont gardées ; seules les nouvelles séances sont ajoutées.</span>
       </p>
@@ -376,12 +392,12 @@
             <input type="hidden" name="mode" :value="mode">
             <input type="hidden" name="confirm" value="yes">
             <button type="button" class="btn label-icon s-9f1047" x-show="!c" @click="c=true"><svg class="icon icon-sm"><use href="/static/img/icons.svg#clipboard"/></svg>
-              <span x-text="mode==='merge' ? 'Fusionner ce programme' : 'Choisir ce programme'"></span>
+              <span x-text="libelleChoix()"></span>
             </button>
             <div class="inline-confirm" x-show="c" x-cloak>
-              <span class="confirm-label" x-text="(mode==='merge' ? 'Fusionner' : 'Remplacer par') + ' {{ p.title }} ?'"></span>
+              <span class="confirm-label" x-text="questionChoix('{{ p.title }}')"></span>
               <button type="button" class="btn" @click="c=false">Annuler</button>
-              <button type="submit" class="btn btn-danger">Confirmer</button>
+              <button type="submit" class="btn" :class="classeConfirmer()">Confirmer</button>
             </div>
           </form>
           {% endif %}
@@ -486,6 +502,8 @@
     .prog-seance-fleche { flex-shrink: 0; color: var(--text-2); transition: transform var(--ease-fast); }
     .prog-seance-fleche--ouverte { transform: rotate(90deg); }
     .prog-seance .exo-body { padding: 0 0 16px; }
+    .prog-ajout-catalogue { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .prog-ajout-catalogue .btn { flex: 1 1 auto; }
     /* Ajouter une séance, créer un programme : un cadre en pointillés. */
     .prog-ajout {
       display: flex; gap: 6px; margin-top: 12px; padding: 6px;

@@ -303,7 +303,10 @@ def test_vierge():
     c._id = 0
     core_db.vider_cache()
     core_db._prog_base.clear()
-    c.table("profiles").insert({"id": USER_ID, "tier": "free", "prenom": "Alex"}).execute()
+    # ?pro=1 : membre PRO payant (multi-programmes, générateur).
+    pro = request.args.get("pro") == "1"
+    c.table("profiles").insert({"id": USER_ID, "tier": "vip" if pro else "free",
+                                "prenom": "Alex"}).execute()
     c.table("onboarding").insert({"user_id": USER_ID, "completed_at": "2026-01-01"}).execute()
     c.table("programs").insert({"user_id": USER_ID, "data": {
         "Push": [
@@ -332,8 +335,8 @@ def test_vierge():
     session.clear()
     session["user_id"] = USER_ID
     session["email"] = "test@example.com"
-    session["is_vip"] = False
-    session["is_vip_full"] = False
+    session["is_vip"] = pro
+    session["is_vip_full"] = pro
     session["is_vip_ts"] = time.time()
     session["onboarded"] = True
     return jsonify({"ok": True})

@@ -21,7 +21,8 @@ import logging
 from flask import Blueprint, current_app, render_template, request, jsonify, redirect, url_for, g
 
 from core.data import get_prog, save_prog_body
-from core.programmes_dossiers import remplacer_programme_en_cours
+from core.programmes_dossiers import ajouter_a_cote, refus_ajout, remplacer_programme_en_cours
+from core.programme_entrees import MAX_SEANCES
 from core.dates import DAYS_FR, today_paris_str
 from core.db import _env
 from core import db as core_db
@@ -314,6 +315,7 @@ def index():
         cardio_types=CARDIO_TYPES,
         quota_remaining=max(0, WEEKLY_GEN_QUOTA - _gen_used_week(g.user_id)),
         quota_limit=WEEKLY_GEN_QUOTA,
+        max_seances=MAX_SEANCES,
     )
 
 
@@ -551,6 +553,17 @@ def apply():
             "name": e["name"], "sets": e["sets"], "muscle": e["muscle"],
             "reps": e.get("reps") or "", "rest_seconds": e.get("rest_seconds") or 90,
         } for e in exos]
+    if request.form.get("mode") == "add":
+        # En plus du programme en cours : nouveau dossier, planning intact.
+        # Le cardio généré n'est pas planifié (il prendrait des jours).
+        old = get_prog()
+        refus = refus_ajout(old, new_prog, True)
+        if refus:
+            return redirect(url_for("generator.index") + "?err=" + refus)
+        save_prog_body(ajouter_a_cote(old, new_prog, program["name"]))
+        track("program_adopted", {"name": program["name"], "seances": len(program["seances"]),
+                                  "mode": "add"})
+        return redirect(url_for("programme.programme") + "?program_added=1#mes-programmes")
     extra = {"_cardio": program["cardio"]} if program.get("cardio") else {}
     # Remplace le programme EN COURS ; les autres dossiers (« Maison »,
     # « Vacances »…) et les données personnelles restent. Avant, adopter

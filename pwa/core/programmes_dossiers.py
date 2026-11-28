@@ -178,3 +178,44 @@ def fusionner_dans_le_programme_en_cours(old, seances):
         if k in old:
             body[k] = old[k]
     return body
+
+
+def ajouter_a_cote(old, seances, nom):
+    """Corps à passer à `save_prog_body` : ajoute `seances` dans un nouveau
+    dossier `nom`, EN PLUS du programme en cours. Rien d'autre ne bouge :
+    ni les séances, ni le planning, ni le nom, l'origine, le cardio ou la
+    rotation du programme en cours. Les nouvelles séances ne sont pas
+    planifiées : on les fait depuis « Quelle séance aujourd'hui ? », ou on
+    leur donne un jour dans « Ma semaine »."""
+    old = copy.deepcopy(old or {})
+    progs, mapping = ensure_programmes(old)
+    body = {s: exos for s, exos in old.items() if not s.startswith("_")}
+    # Un compte sans séance n'a qu'un dossier vide créé à la volée.
+    if not body:
+        progs = []
+    pris = {p.get("name") for p in progs}
+    nouveau = {"id": gen_prog_id(), "name": _nom_libre((nom or "Programme")[:80], pris)}
+    seance_prog = dict(mapping)
+    for s, exos in (seances or {}).items():
+        n = _nom_libre(s, body)
+        body[n] = exos
+        seance_prog[n] = nouveau["id"]
+    body["_programmes"] = progs + [nouveau]
+    body["_seance_prog"] = seance_prog
+    for k in ("_planning", "_name", "_origin", "_started_at", "_cardio", "_rotation"):
+        if k in old:
+            body[k] = old[k]
+    return body
+
+
+def refus_ajout(old, seances, pro):
+    """Pourquoi on ne peut pas ajouter `seances` à côté, ou None.
+    « pro » : un compte gratuit a déjà un programme (multi-programmes = PRO).
+    « trop » : on dépasserait MAX_SEANCES séances au total."""
+    from core.programme_entrees import MAX_SEANCES
+    existantes = [s for s in (old or {}) if not s.startswith("_")]
+    if not pro and existantes:
+        return "pro"
+    if len(existantes) + len(seances or {}) > MAX_SEANCES:
+        return "trop"
+    return None

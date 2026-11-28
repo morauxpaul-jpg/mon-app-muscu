@@ -183,6 +183,11 @@ function programmeApp() {
         return (sp[s] || null) === target;
       });
     },
+    // « Ajouter un programme du catalogue » : le catalogue (changeProgramme,
+    // plus bas dans la page) s'ouvre en mode « Ajouter en plus ».
+    ouvrirCatalogueAjout() {
+      window.dispatchEvent(new CustomEvent('catalogue-ajout'));
+    },
     canAddProgramme() {
       if (this.isVip) return true;
       return (this.programmes || []).length < 1;
@@ -697,6 +702,26 @@ function changeProgramme() {
     open: false,
     mode: 'replace',
     applyId: '',
+    // add : à côté du programme en cours (nouveau dossier, planning intact).
+    libelleChoix() {
+      if (this.mode === 'add') return 'Ajouter ce programme';
+      return this.mode === 'merge' ? 'Fusionner ce programme' : 'Choisir ce programme';
+    },
+    questionChoix(titre) {
+      if (this.mode === 'add') return 'Ajouter ' + titre + ' en plus du tien ?';
+      return (this.mode === 'merge' ? 'Fusionner ' : 'Remplacer par ') + titre + ' ?';
+    },
+    classeConfirmer() { return this.mode === 'add' ? 'primary' : 'btn-danger'; },
+    modeAjout() {
+      this.mode = 'add';
+      this.open = true;
+      var bloc = this.$el;
+      var details = bloc.closest('details');
+      if (details) details.open = true;
+      this.$nextTick(function () {
+        bloc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    },
     init() {
       var id = (new URLSearchParams(window.location.search).get('apply') || '').trim();
       if (!id) return;

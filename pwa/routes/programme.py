@@ -22,7 +22,8 @@ from core.rotation import rotation_de, rotation_nettoyee
 from core.muscu import MUSCLE_LIST, auto_muscles
 from core.noms_exercices import connus_de, ranger_nouveaux
 from core import catalog
-from core.programmes_dossiers import (ensure_programmes, fusionner_dans_le_programme_en_cours,
+from core.programmes_dossiers import (ajouter_a_cote, ensure_programmes, refus_ajout,
+                                      fusionner_dans_le_programme_en_cours,
                                       gen_prog_id, remplacer_programme_en_cours)
 from core.analytics import paywall
 
@@ -637,6 +638,8 @@ def change_program():
     """Remplace ou fusionne le programme EN COURS avec un autre du catalogue.
     mode=replace (défaut) : remplace les séances du programme en cours.
     mode=merge : ajoute les séances du nouveau prog qui n'existent pas déjà.
+    mode=add : ajoute le programme À CÔTÉ, dans son propre dossier ; le
+    programme en cours et son planning ne bougent pas (PRO : multi-programmes).
     Dans les deux cas, les AUTRES programmes (dossiers) restent intacts —
     avant, « Remplacer » les effaçait tous — ainsi que l'historique et les
     réglages.
@@ -672,6 +675,14 @@ def change_program():
     built = catalog.build_program(prog_id, user_freq)
 
     seances = {k: v for k, v in built.items() if not k.startswith("_")}
+    if mode == "add":
+        refus = refus_ajout(old, seances, bool(getattr(g, "is_vip_full", False)))
+        if refus == "pro":
+            return paywall("Plusieurs programmes", 403)
+        if refus == "trop":
+            return redirect(url_for("programme.programme") + "?seance=trop")
+        save_prog_body(ajouter_a_cote(old, seances, src["title"]))
+        return redirect(url_for("programme.programme") + "?program_added=1#mes-programmes")
     if mode == "merge":
         save_prog_body(fusionner_dans_le_programme_en_cours(old, seances))
     else:
