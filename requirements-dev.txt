@@ -14,13 +14,13 @@ pytest==8.3.4
 Pillow==12.3.0
 # Tests navigateur (pwa/tests/e2e) : la séance jouée de bout en bout dans
 # Chromium. La CI installe le navigateur (`playwright install chromium`).
-playwright==1.64.0
+playwright==1.65.2
 # Redis simulé (avec Lua, pour la libération sûre des verrous) : tests de
 # l'état partagé entre instances, pwa/tests/test_partage.py.
-fakeredis[lua]==2.40.0
+fakeredis[lua]==2.41.0
 lupa==2.8
 sortedcontainers==2.4.0
 # Sauvegarde des photos (pwa/tests/test_sauvegarde.py) : boto3 comme dans le
 # workflow, et un faux stockage S3 local (moto) pour l'éprouver sans Supabase.
 -r requirements-sauvegarde.txt
-moto[s3,server]==5.2.5
+moto[s3,server]==5.2.6
