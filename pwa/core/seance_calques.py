@@ -20,6 +20,7 @@ from datetime import timedelta
 
 from core.dates import logical_today_paris
 from core.exercises_data import get_exercise_info
+from core.noms_exercices import sortir_materiel
 from core.seance_historique import _norm
 from core.seance_semaine import _parse_date
 
@@ -49,8 +50,15 @@ def _appliquer_substituts(remplacements, exos_prog):
             continue
         fiche = get_exercise_info(nouveau) or {}
         muscles = fiche.get("muscles") or []
-        sortie.append({**{k: v for k, v in exo.items() if k != "id"},
-                       "name": nouveau,
+        # « Développé haltères » (nom du catalogue) part en « Développé
+        # couché », aux haltères : ses séries rejoignent celles du développé
+        # couché au lieu d'ouvrir un troisième historique (retour du 05/12).
+        # Le matériel de l'exercice remplacé ne suit pas.
+        nom, materiel, _raison = sortir_materiel(nouveau)
+        carte = {k: v for k, v in exo.items() if k not in ("id", "materiel")}
+        if materiel:
+            carte["materiel"] = materiel
+        sortie.append({**carte, "name": nom,
                        "muscle": muscles[0] if muscles else exo.get("muscle"),
                        "remplace": exo.get("name") or ""})
     return sortie

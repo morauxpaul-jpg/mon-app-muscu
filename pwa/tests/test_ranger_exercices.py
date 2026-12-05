@@ -113,6 +113,11 @@ def test_aucun_rangement_ne_change_un_exercice_de_fiche():
     from core.muscu import separer_variante
     for p in ne.ranger({r: 1 for r in ne.REFERENCES}):
         avant = resoudre(separer_variante(p["depuis"])[0])[0]
+        if ne._par_la_fiche(avant):
+            # Seule exception : la fiche elle-même nomme le mouvement
+            # (« Développé haltères » : « Développé couché haltères »).
+            assert ne.nom_complet(*ne._par_la_fiche(avant)) == p["vers"], p
+            continue
         assert avant == resoudre(separer_variante(p["vers"])[0])[0], p
 
 
@@ -145,6 +150,9 @@ def test_chaque_nom_de_reference_garde_sa_fiche():
     perdre sa fiche (conseils, illustration) en sortant le matériel."""
     for ref in ne.REFERENCES:
         mouvement, _materiel = ne.nom_pour_saisie(ref)
+        if ne._par_la_fiche(ref):       # « Développé haltères » → fiche du développé couché
+            assert resoudre(mouvement)[0], (ref, mouvement)
+            continue
         assert resoudre(mouvement)[0] == resoudre(ref)[0], (ref, mouvement)
 
 
@@ -409,3 +417,15 @@ def test_la_fiche_s_ouvre_sur_l_equipement_le_plus_pratique(fake_db, logged_in):
     assert "variante=tous" in html
     tous = logged_in.get("/progres/exercice?exo=D%C3%A9velopp%C3%A9+couch%C3%A9&variante=tous")
     assert "4 séances" in tous.get_data(as_text=True)
+
+
+def test_le_developpe_halteres_rejoint_le_developpe_couche():
+    """Retour du 05/12 : 18 séries sous « Développé haltères » (nom du
+    catalogue, fiche « Développé couché haltères ») à côté de « Développé
+    couché (Haltères) ». Le rangement les réunit, coché d'office ; « Développé
+    haltères assis » (le développé militaire) ne bouge pas."""
+    props = _par_depuis(ne.ranger({"Développé haltères": 18, "Développé couché (Haltères)": 44,
+                                   "Développé haltères (Haltères)": 2, "Développé haltères assis": 3}))
+    assert props == {"Développé haltères": ("Développé couché (Haltères)", True),
+                     "Développé haltères (Haltères)": ("Développé couché (Haltères)", True)}
+    assert ne.nom_pour_saisie("developpe halteres") == ("Développé couché", "Haltères")

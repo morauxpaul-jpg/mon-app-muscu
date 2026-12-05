@@ -183,6 +183,25 @@ def _connu(nom: str, connus) -> bool:
     return any(meme_mouvement(nom, c) for c in connus)
 
 
+@lru_cache(maxsize=1024)
+def _par_la_fiche(nom: str):
+    """(mouvement, matériel) que la FICHE donne à un nom du catalogue.
+
+    « Développé haltères » est une clé du catalogue, mais sa fiche s'appelle
+    « Développé couché haltères » : c'est le développé couché, aux haltères.
+    Le nom seul ne le dit pas (« Développé » n'est aucun mouvement), et les
+    séries échangées en séance partaient sous un troisième nom, à côté de
+    « Développé couché (Haltères) » (retour du 05/12)."""
+    cle_cat = _fiche(nom)
+    if not cle_cat or _cle(cle_cat) != _cle(nom):
+        return None
+    titre = re.sub(r"\s*\(.*?\)", "", EXERCISES_INFO[cle_cat].get("name") or "").strip()
+    if not titre or _cle(titre) == _cle(nom):
+        return None
+    mouvement, materiel, raison = sortir_materiel(titre)
+    return (mouvement, materiel) if raison else None
+
+
 def sortir_materiel(nom: str, connus=()) -> tuple[str, str | None, str]:
     """(mouvement, matériel, raison) : le matériel quitte le nom.
 
@@ -195,6 +214,9 @@ def sortir_materiel(nom: str, connus=()) -> tuple[str, str | None, str]:
         return base, materiel, ""
     mot = MOTS_MATERIEL[_cle(mots[-1])]
     reste = " ".join(mots[:-1])
+    fiche = _par_la_fiche(base) if materiel in (None, mot) and not _connu(reste, connus) else None
+    if fiche and fiche[1] == mot:
+        return fiche[0], mot, "equipement_double" if materiel else "equipement_dans_le_nom"
     if materiel == mot:
         # « Développé décliné barre (Barre) » : dit deux fois. Le reste doit
         # garder sa fiche (« Curl incliné » retrouve « Curl incliné haltères »).

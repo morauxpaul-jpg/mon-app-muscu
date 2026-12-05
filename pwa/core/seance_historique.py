@@ -61,11 +61,17 @@ def _extract_variant(exercice):
     return "Standard"
 
 
-def _last_variant(hist, seance, exo_base, defaut="Standard"):
+def _last_variant(hist, seance, exo_base, defaut="Standard", choisi=None, jour=None):
     """Dernière variante utilisée pour cet exo dans cette séance ; à défaut,
-    `defaut` (l'équipement du programme, tapé dans le nom à la création)."""
+    `defaut` (l'équipement du programme, tapé dans le nom à la création).
+
+    `choisi` : l'équipement d'un échange du jour (« Développé couché
+    haltères »). Il passe avant l'habitude, pas avant les séries déjà
+    saisies ce `jour` : la carte ne doit pas les perdre."""
     matches = [r for r in hist
                if _norm(r["Séance"]) == _norm(seance) and _match_base_variant(r["Exercice"], exo_base)]
+    if choisi and not any(r.get("Date") == jour for r in matches):
+        return choisi
     if not matches:
         return defaut or "Standard"
     return _extract_variant(matches[-1]["Exercice"])
