@@ -288,3 +288,40 @@ def test_les_series_de_l_exercice_echange_restent_sur_sa_carte(fake_db, logged_i
     # l'exercice remplacé, et ses séries partent sans lui.
     assert {(l["exercice"], l.get("exercise_id")) for l in lignes} == {("Curl marteau", None)}
     assert re.search(r'name="exo_id" value=""', html.split('data-exo-base="Curl marteau"')[1])
+
+
+# ── Un mouvement, un historique (retour du 05/12) ────────────────
+
+
+def _carte(html, base):
+    return html.split(f'data-exo-base="{base}"')[1]
+
+
+def test_le_developpe_halteres_echange_rejoint_le_developpe_couche(fake_db, logged_in):
+    """Retour du 05/12 : « Développé haltères » choisi dans « ⇄ » (fiche
+    « Développé couché haltères ») partait sous ce nom-là. Progrès montrait
+    alors « Développé haltères » (4 séances) à côté de « Développé couché »
+    (Haltères 15, Barre 2) : le même exercice, deux historiques. La carte
+    échangée est le développé couché, aux haltères, même si la dernière fois
+    dans cette séance c'était à la barre."""
+    fake_db.table("programs").insert({"user_id": USER_ID, "data": {
+        "Push": [{"name": "Développé incliné", "sets": 3, "muscle": "Pectoraux", "id": "e_f843f496"}],
+        "_planning": {"Lundi": "Push"}, "_settings": {}, "_started_at": MONDAY.isoformat()}}).execute()
+    fake_db.table("history").insert({"user_id": USER_ID, "date": "2026-09-07", "seance": "Push",
+                                     "exercice": "Développé couché (Barre)", "serie": 1,
+                                     "reps": 8, "poids": 60}).execute()
+    _echanger(logged_in, "Développé incliné", "Développé haltères")
+    html = _seance(logged_in)
+    assert _exos_affiches(html) == ["Développé couché"]
+    assert '"variant": "Halt\\u00e8res"' in _carte(html, "Développé couché")
+
+
+def test_le_materiel_de_l_exercice_remplace_ne_suit_pas():
+    """« Écarté machine » (Machine) échangé contre « Écartés poulie » ne
+    devient pas « Écartés poulie (Machine) »."""
+    from core.seance_calques import _appliquer_substituts
+    exos = [{"name": "Écarté machine", "materiel": "Machine", "sets": 3, "id": "e_1"}]
+    carte, = _appliquer_substituts({"écarté machine": "Écartés poulie"}, exos)
+    assert carte["name"] == "Écartés poulie" and "materiel" not in carte and "id" not in carte
+    carte, = _appliquer_substituts({"écarté machine": "Développé haltères"}, exos)
+    assert (carte["name"], carte["materiel"]) == ("Développé couché", "Haltères")
