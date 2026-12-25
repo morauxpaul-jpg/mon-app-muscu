@@ -16,6 +16,7 @@ from core.data import (
 )
 from core.dates import logical_today_paris, today_paris, today_paris_str
 from core.limiter import limiter
+from core.poids_profil import suivre_la_derniere_pesee
 from core.rotation import seance_prevue
 from core.muscu import calc_1rm, get_base_name, fix_muscle, get_rep_table, separer_variante
 from core.body_map import get_body_polygons
@@ -325,29 +326,6 @@ def _retour_poids() -> str:
     return RETOUR_POIDS.get(request.form.get("retour"), "/progres/corps#poids")
 
 
-def _sync_profile_weight():
-    """Recopie la dernière pesée dans profiles.poids_kg et recalcule le TDEE /
-    la cible calorique (nutrition) pour qu'ils suivent le poids réel."""
-    entries = list_body_weight(limit=1)
-    if not entries:
-        return
-    latest = entries[-1]["poids_kg"]
-    profile = get_profile() or {}
-    if abs(float(profile.get("poids_kg") or 0) - latest) < 0.05:
-        return
-    fields = {"poids_kg": latest}
-    try:
-        from routes.nutrition import _compute_targets, _custom_cal
-        merged = {**profile, "poids_kg": latest}
-        targets = _compute_targets(merged, _custom_cal(get_prog()))
-        if targets:
-            fields["tdee"] = targets["tdee"]
-            fields["calories_cible"] = targets["calories_cible"]
-    except Exception as e:  # le poids doit être sauvé même si le calcul échoue
-        logger.error("sync_profile_weight targets FAILED: %s", e)
-    save_profile(fields)
-
-
 @bp.route("/progres/poids", methods=["POST"])
 @limiter.limit("20 per minute")
 def log_weight():
@@ -364,7 +342,7 @@ def log_weight():
     if 20 <= kg < 500:
         try:
             upsert_body_weight(date_str, kg)
-            _sync_profile_weight()
+            suivre_la_derniere_pesee()
         except Exception as e:
             logger.error("log_weight FAILED: %s", e)
     return redirect(_retour_poids())
@@ -377,7 +355,7 @@ def delete_weight():
     if _parse_iso_date(date_str) is not None:
         try:
             delete_body_weight(date_str)
-            _sync_profile_weight()
+            suivre_la_derniere_pesee()
         except Exception as e:
             logger.error("delete_weight FAILED: %s", e)
     return redirect(_retour_poids())

@@ -82,6 +82,29 @@ L'AAB s'uploade ensuite sur Play Console — voir `docs/PLAY_STORE.md` pour la
 fiche, les déclarations (confidentialité, suppression de compte, data safety,
 et désormais : « contient des publicités » = OUI).
 
+## Montre : Santé Connect (app 1.0.7)
+
+- `SantePlugin.kt` (pont avec la page), `LecteurSante.kt` (lecture),
+  `ConfidentialiteActivity.java` (page exigée par Santé Connect). En Kotlin :
+  la bibliothèque de Google ne s'appelle pas autrement.
+- Bibliothèque `androidx.health.connect:connect-client:1.1.0-alpha10`, calée
+  sur compileSdk 35. Android 8 au minimum pour lire la montre ; l'app, elle,
+  s'installe toujours dès Android 6.
+- **Installer la mise à jour** : signer avec la **même keystore** que l'app
+  déjà sur le téléphone, sinon Android refuse de la remplacer et la connexion
+  Google ne marche plus (empreinte SHA-1).
+
+À vérifier sur un vrai téléphone, montre appairée :
+- [ ] Samsung Health → Paramètres → Santé Connect : pas et exercices autorisés
+- [ ] Plus → Santé → « J'accepte, connecter ma montre » : la fenêtre d'Android
+      s'ouvre, son lien de confidentialité mène à la page du site
+- [ ] Les pas du jour sont ceux de Samsung Health, à la synchronisation près
+- [ ] Une course de la montre est proposée avec la bonne durée, la bonne
+      distance et ses calories ; ajoutée, elle est dans l'historique une fois
+- [ ] Refuser l'autorisation, puis la redonner par « Ouvrir Santé Connect »
+- [ ] Compte gratuit : pas de pub plein écran au retour de la fenêtre
+- [ ] « Déconnecter » : l'app n'a plus d'autorisation dans Santé Connect
+
 ## Checklist avant publication
 
 - [ ] `capacitor.config.json` → `server.url` = domaine de prod

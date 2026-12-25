@@ -47,6 +47,12 @@ public class MainApplication extends Application
     /** Une séance jamais « terminée » ne bloque pas les pubs indéfiniment. */
     private static final long SESSION_MAX_MS = 4 * 60 * 60 * 1000L;
 
+    /**
+     * Levé avant d'ouvrir une fenêtre d'Android (autorisations de Santé
+     * Connect) : en revenir n'est pas « rouvrir l'app », donc pas de pub.
+     */
+    static volatile boolean sansPubAuRetour = false;
+
     private AppOpenAd appOpenAd = null;
     private boolean isLoadingAd = false;
     private boolean isShowingAd = false;
@@ -168,7 +174,9 @@ public class MainApplication extends Application
         currentActivity = activity;
         if (wasInBackground) {
             wasInBackground = false;
-            if (System.currentTimeMillis() - backgroundedAt >= MIN_BACKGROUND_MS) {
+            boolean sansPub = sansPubAuRetour;
+            sansPubAuRetour = false;
+            if (!sansPub && System.currentTimeMillis() - backgroundedAt >= MIN_BACKGROUND_MS) {
                 showAdIfAvailable();
             }
         }

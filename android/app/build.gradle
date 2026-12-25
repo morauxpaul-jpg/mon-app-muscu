@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
 
 // Identifiants de signature de release, lus depuis android/keystore.properties
 // (hors Git). Absent en CI/clone -> seul le build debug fonctionne, le release
@@ -26,14 +27,18 @@ android {
         applicationId "com.muscutracker.fit"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 7
-        versionName "1.0.6"
+        versionCode 8
+        versionName "1.0.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    // Même cible que le Java de Capacitor (capacitor.build.gradle).
+    kotlinOptions {
+        jvmTarget = '21'
     }
     buildTypes {
         release {
@@ -72,6 +77,10 @@ dependencies {
     implementation project(':capacitor-cordova-android-plugins')
     // SDK Google Mobile Ads pour la pub App Open native (MainApplication).
     implementation "com.google.android.gms:play-services-ads:24.7.+"
+    // Santé Connect : pas, exercices et poids de la montre (LecteurSante.kt).
+    // Version calée sur compileSdk 35 ; les suivantes demandent plus récent.
+    implementation "androidx.health.connect:connect-client:1.1.0-alpha10"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
 }
 
 apply from: 'capacitor.build.gradle'

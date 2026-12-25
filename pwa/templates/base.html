@@ -172,6 +172,10 @@
   <script nonce="{{ csp_nonce() }}">window.__ADS__ = {{ {"banner": admob_banner_id, "interstitial": admob_interstitial_id} | tojson }};</script>
   <script src="/static/js/ads.js" defer></script>
   {% endif %}
+  {% if is_authenticated and is_native %}
+  {# Montre : lit Santé Connect dans l'app Android, si ce compte l'a connectée. #}
+  <script src="/static/js/sante.js" data-compte="{{ compte_local }}" defer></script>
+  {% endif %}
   <script src="/static/js/sw-register.js"></script>
   <script src="/static/js/offline.js"></script>
   {% if is_authenticated %}<script src="/static/js/rest-timer.js"></script>{% endif %}

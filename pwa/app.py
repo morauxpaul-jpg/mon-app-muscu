@@ -6,6 +6,7 @@ bloque l'accès aux pages protégées tant que la session Flask n'a pas de
 `user_id`. Les routes lisent leurs données via `core.data` qui reprend
 ce `user_id` dans `flask.g`.
 """
+import hashlib
 import logging
 import os
 import re
@@ -42,6 +43,7 @@ from routes.share import bp as share_bp
 from routes.parrainage import bp as parrainage_bp
 from routes.amis import bp as amis_bp
 from routes.defis import bp as defis_bp
+from routes.sante import bp as sante_bp
 from routes.push import bp as push_bp
 from routes.csp import bp as csp_bp
 
@@ -203,6 +205,7 @@ app.register_blueprint(share_bp)
 app.register_blueprint(parrainage_bp)
 app.register_blueprint(amis_bp)
 app.register_blueprint(defis_bp)
+app.register_blueprint(sante_bp)
 app.register_blueprint(push_bp)
 app.register_blueprint(csp_bp)
 
@@ -515,6 +518,9 @@ def _inject_user():
         "trial_left": core_db.essai_restant(session.get("vip_until")) if trial else None,
         "is_admin": est_admin(session),
         "is_native": _is_native_app(),
+        # Empreinte du compte, gardée par le téléphone qui a connecté la
+        # montre : un autre compte ouvert dessus ne reçoit rien (sante.js).
+        "compte_local": hashlib.sha256(f"sante:{uid}".encode()).hexdigest()[:16] if uid else "",
         "hide_billing": _hide_native_billing(),
         "csrf_token": _get_or_create_csrf() if uid else "",
         # IDs AdMob (app native Capacitor, comptes Free uniquement). En

@@ -16,6 +16,7 @@ from core.data import (
     upsert_body_weight, rename_exercise_rows, donner_materiel, list_session_notes,
     list_all_nutrition, list_all_aliments_perso, export_coach, get_reglages, save_reglages,
     effacer_tous_calques, list_photos, effacer_fil, export_amis, export_defis,
+    export_sante,
 )
 
 logger = logging.getLogger(__name__)
@@ -468,12 +469,13 @@ def export_data():
     optionnels = {}
     for nom, lire in (("nutrition", list_all_nutrition), ("coach", export_coach),
                       ("aliments_perso", list_all_aliments_perso), ("photos", list_photos),
-                      ("amis", export_amis), ("defis", export_defis)):
+                      ("amis", export_amis), ("defis", export_defis),
+                      ("sante", export_sante)):
         try:
             optionnels[nom] = lire()
         except Exception as e:  # table absente : export sans elle
             logger.error("export %s FAILED: %s", nom, e)
-            optionnels[nom] = {} if nom in ("coach", "amis") else []
+            optionnels[nom] = {} if nom in ("coach", "amis", "sante") else []
     payload = {
         "version": 3,
         "exported_at": date.today().isoformat(),
@@ -496,6 +498,8 @@ def export_data():
         "amis": optionnels["amis"],
         # Défis (v53) : mes défis et ma réponse ; des autres, le prénom seulement.
         "defis": optionnels["defis"],
+        # Santé (v55) : ce que la montre a envoyé, et la date de l'accord.
+        "sante": optionnels["sante"],
     }
     filename = f"muscu-tracker-backup-{date.today().isoformat()}.json"
     return Response(

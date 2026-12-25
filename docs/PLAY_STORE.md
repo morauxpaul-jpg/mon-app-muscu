@@ -68,6 +68,18 @@
   - Toutes chiffrées en transit (HTTPS) ; suppression possible par
     l'utilisateur ; aucune donnée partagée avec des tiers à des fins pub ;
     pas de publicité.
+- **Applications de santé** (Contenu de l'application → Applications de
+  santé), obligatoire depuis la page Santé (app 1.0.7). Type : santé et forme.
+  Google demande la raison de chaque autorisation Santé Connect, en lecture
+  seule :
+  - `READ_STEPS` : afficher les pas du jour et de la semaine ;
+  - `READ_EXERCISE` : proposer d'ajouter au cardio les exercices de la montre ;
+  - `READ_DISTANCE`, `READ_TOTAL_CALORIES_BURNED`, `READ_HEART_RATE` :
+    distance, dépense et fréquence cardiaque moyenne de ces exercices ;
+  - `READ_WEIGHT` : compléter la courbe de poids, si l'utilisateur le coche.
+  Politique : `https://<domaine>/confidentialite#sante`. Ces données ne
+  servent jamais à la publicité (interdit par Google) et ne vont pas au
+  coach IA. Sans cette déclaration, la mise à jour est refusée.
 - **Classification du contenu** : questionnaire → tout public.
 
 ## 7. Lancement

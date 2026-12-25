@@ -31,6 +31,7 @@ from core import catalog
 from core.coach_progression import progression_par_exercice
 from core.analytics import track, paywall
 from core import coach_memory
+from core.sante import vient_de_la_montre
 
 logger = logging.getLogger(__name__)
 
@@ -218,6 +219,10 @@ def _dernieres_seances(hist, bilans=None):
         s = r.get("Séance") or ""
         exo = r.get("Exercice") or ""
         if not d or s == "" or exo == "SESSION":
+            continue
+        # Donnée de santé lue sur la montre : elle ne part pas chez un tiers
+        # (promesse de la page Santé et de la politique de confidentialité).
+        if vient_de_la_montre(r):
             continue
         entry = by_date_seance.setdefault((d, s), {"exos": {}, "vol": 0, "cardio": []})
         try:
