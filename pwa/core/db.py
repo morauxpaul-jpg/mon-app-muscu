@@ -17,6 +17,7 @@ modules qui se partagent le travail. Les routes continuent donc à écrire
     db_profil       profil, onboarding, poids de corps
     db_nutrition    les repas et les sommes de macros
     db_aliments     mes aliments et mes recettes (table `aliments_perso`, v49)
+    db_sante        pas, exercices et poids de la montre (tables `sante_*`, v55)
     db_photos       les photos de progression et leurs fichiers (table `photos_corps`, v50)
     db_amis         les amis, le fil de leurs séances et les encouragements (v52)
     db_defis        les défis entre amis et leurs participants (v53, score jamais stocké)
@@ -115,6 +116,14 @@ from core.db_photos import (
     PhotosIndisponibles, dernieres_photos_par_compte, enregistrer_photo, get_photo,
     lire_fichier, list_photos, supprimer_photo, supprimer_toutes_les_photos,
     COLONNES_PHOTOS, DOSSIER, TABLE_PHOTOS, _absente, _dossier, _requete, _retirer_fichiers,
+)
+
+# ── la santé (montre) ───────────────────────────────────────────
+from core.db_sante import (
+    SanteIndisponible, delier_montre, effacer_sante, enregistrer_exercices_sante,
+    enregistrer_jours_sante, export_sante, lier_montre, lire_liaison, list_exercices_sante,
+    list_jours_sante, marquer_exercice_sante, noter_synchro,
+    COLONNES_EXERCICES_SANTE, TABLE_EXERCICES, TABLE_JOURS, TABLE_LIAISON, _sante, _maintenant,
 )
 
 # ── les amis ────────────────────────────────────────────────────

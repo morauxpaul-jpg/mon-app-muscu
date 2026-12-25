@@ -5,7 +5,7 @@
   <a href="{% if is_authenticated %}/plus{% else %}/{% endif %}" class="btn label-icon s-86c142 lien-retour"><svg class="icon icon-sm"><use href="/static/img/icons.svg#arrow-left"/></svg>Retour</a>
 
   <h1 class="label-icon"><svg class="icon icon-lg icon-accent"><use href="/static/img/icons.svg#lock"/></svg>Politique de confidentialité</h1>
-  <p class="s-970e44">Dernière mise à jour : 3 novembre 2026</p>
+  <p class="s-970e44">Dernière mise à jour : 25 décembre 2026</p>
 
   <div class="card privacy-card">
     <h3>1. Qui est responsable de tes données ?</h3>
@@ -22,6 +22,7 @@
       <li><strong>Coach IA</strong> : tes messages et les réponses du coach.</li>
       <li><strong>Amis</strong> (si tu en ajoutes) : tes demandes et tes amitiés, les encouragements donnés et reçus, et, pour chaque séance terminée, son nom, sa date, sa durée, son tonnage et tes records battus.</li>
       <li><strong>Défis entre amis</strong> (si tu en lances ou en acceptes) : le type de défi, l'exercice choisi, la durée, les dates, qui est invité et qui a accepté. Le score n'est pas enregistré : il est recalculé à chaque affichage depuis tes séances.</li>
+      <li><strong>Santé</strong> (application Android, seulement si tu connectes ta montre) : lus dans Santé Connect avec ton autorisation, tes pas par jour et tes exercices des 30 derniers jours, puis au fil de l'eau (type, date, durée, distance, calories, fréquence cardiaque moyenne), et tes pesées si tu coches cette option. La date de ton accord est gardée.</li>
       <li><strong>Notifications</strong> : si tu les actives, l'adresse technique d'abonnement de ton navigateur ou de ton téléphone, pour t'envoyer les rappels.</li>
       <li><strong>Newsletter</strong> : ton e-mail, seulement si tu as coché l'inscription dans Gestion (retirable à tout moment).</li>
       <li><strong>Paiement</strong> (membres PRO) : l'identifiant client attribué par Stripe. L'app ne voit jamais ton numéro de carte.</li>
@@ -34,6 +35,13 @@
   <div class="card privacy-card">
     <h3>3. À quoi servent-elles ?</h3>
     <p>Uniquement à faire fonctionner l'app : afficher tes séances et ta progression, calculer tes objectifs nutritionnels, personnaliser les réponses du coach IA. <strong>Tes données d'entraînement ne sont jamais vendues.</strong> Seul l'identifiant publicitaire de l'appareil est partagé avec Google AdMob, uniquement pour afficher les annonces de la version gratuite (Android).</p>
+  </div>
+
+  <div class="card privacy-card" id="sante">
+    <h3>Données de santé de la montre (Santé Connect)</h3>
+    <p>Elles servent uniquement à t'afficher tes pas, à te proposer d'ajouter tes exercices à ton cardio et, si tu l'as choisi, à compléter ta courbe de poids. L'app les <strong>lit</strong> et n'écrit rien dans Santé Connect. Elles reposent sur ton consentement, donné sur la page <a href="/sante">Santé</a>.</p>
+    <p>Elles ne sont <strong>jamais vendues, jamais utilisées pour la publicité, jamais transmises au coach IA</strong>. Une précision : si tu recopies tes pesées, le poids le plus récent devient celui de ton profil, et le coach IA lit ton profil quand tu l'utilises. Tes amis ne voient pas ces données ; un exercice que tu ajoutes à ton cardio compte dans le score des défis auxquels tu participes.</p>
+    <p>Tu peux te déconnecter à tout moment sur la page Santé, et y effacer d'un geste tout ce qui est venu de la montre. L'autorisation se retire aussi dans les réglages de Santé Connect. L'utilisation des informations reçues de Santé Connect respecte les règles de Google sur les autorisations de Santé Connect, y compris les exigences d'utilisation limitée.</p>
   </div>
 
   <div class="card privacy-card">

@@ -24,6 +24,9 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Montre : lecture de Santé Connect. Avant super.onCreate, qui démarre
+        // la WebView : un module ajouté après n'y serait pas visible.
+        registerPlugin(SantePlugin.class);
         super.onCreate(savedInstanceState);
 
         WebView webView = null;

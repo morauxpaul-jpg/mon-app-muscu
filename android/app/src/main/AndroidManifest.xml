@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:name=".MainApplication"
@@ -24,6 +25,27 @@
             </intent-filter>
 
         </activity>
+
+        <!-- Santé Connect exige une page qui explique l'usage des données :
+             la première entrée jusqu'à Android 13, la seconde ensuite. -->
+        <activity
+            android:name=".ConfidentialiteActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+        <activity-alias
+            android:name=".UsageSanteActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".ConfidentialiteActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- AdMob : ID d'APPLICATION (différent des IDs d'annonces).
              ID de production Muscu Tracker (AdMob → Paramètres de l'app). -->
@@ -64,4 +86,26 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
+    <!-- Montre (page Santé) : lecture seule de Santé Connect, demandée quand
+         l'utilisateur touche « Connecter ma montre ». Rien en écriture, rien
+         en arrière-plan. Chaque ligne se justifie dans le formulaire « Apps
+         de santé » du Play Store (docs/PLAY_STORE.md) : ne pas en ajouter
+         une qui ne sert pas. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+
+    <!-- La bibliothèque demande Android 8, l'app s'installe dès Android 6 :
+         SantePlugin.kt ne la touche pas en dessous. -->
+    <uses-sdk tools:overrideLibrary="androidx.health.connect.client" />
+
+    <!-- Avant Android 14, Santé Connect est une application à part : sans
+         cette ligne, Android 11 à 13 la cache. -->
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
 </manifest>

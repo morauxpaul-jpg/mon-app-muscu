@@ -358,6 +358,54 @@ def donner_materiel(exo_id, materiel):
     return db.donner_materiel(_uid(), exo_id, materiel)
 
 
+# ── Santé : la montre (tables `sante_*`, v55) ───────────────────────────
+SanteIndisponible = db.SanteIndisponible
+
+
+def lire_liaison():
+    return db.lire_liaison(_uid())
+
+
+def lier_montre(poids):
+    return db.lier_montre(_uid(), poids)
+
+
+def noter_synchro():
+    return db.noter_synchro(_uid())
+
+
+def list_jours_sante(depuis="2000-01-01"):
+    return db.list_jours_sante(_uid(), depuis)
+
+
+def enregistrer_jours_sante(jours):
+    return db.enregistrer_jours_sante(_uid(), jours)
+
+
+def list_exercices_sante():
+    return db.list_exercices_sante(_uid())
+
+
+def enregistrer_exercices_sante(exercices):
+    return db.enregistrer_exercices_sante(_uid(), exercices)
+
+
+def marquer_exercice_sante(exercice_id, etat, serie=None):
+    return db.marquer_exercice_sante(_uid(), exercice_id, etat, serie)
+
+
+def delier_montre():
+    return db.delier_montre(_uid())
+
+
+def effacer_sante():
+    return db.effacer_sante(_uid())
+
+
+def export_sante():
+    return db.export_sante(_uid())
+
+
 # ── Suppression de compte (exigence stores) ─────────────────────────────
 def delete_user_account():
     return db.delete_user_account(_uid())

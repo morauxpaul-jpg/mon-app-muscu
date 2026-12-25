@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Santé · Muscu Tracker{% endblock %}
+
+{% block content %}
+  <a href="/plus" class="btn label-icon s-86c142 lien-retour"><svg class="icon icon-sm"><use href="/static/img/icons.svg#arrow-left"/></svg>Retour</a>
+  <h1 class="label-icon"><svg class="icon icon-lg icon-accent"><use href="/static/img/icons.svg#footprints"/></svg>Santé</h1>
+
+  {% if not dispo %}
+    <div class="card sa-texte" role="status">Cette page arrive bientôt&nbsp;: la base de données doit d'abord être mise à jour.</div>
+  {% else %}
+
+  {# ── Connexion : dans l'app Android seulement ───────────────── #}
+  {% if is_native %}
+  {# Le téléphone dit où il en est (static/js/sante.js) ; un seul bloc s'affiche. #}
+  <div class="card" id="sa-tel" data-lie="{{ '1' if liaison else '0' }}">
+    <h2 class="sa-surtitre">Ma montre</h2>
+    <p class="sa-texte" data-sa="attente">Lecture de Santé Connect…</p>
+
+    <div data-sa="maj" hidden>
+      <p class="sa-texte">Ta version de l'application est trop ancienne pour lire la montre. Installe la dernière, puis reviens ici.</p>
+    </div>
+    <div data-sa="non" hidden>
+      <p class="sa-texte">Ce téléphone ne propose pas Santé Connect (il faut Android 8 ou plus récent).</p>
+    </div>
+    <div data-sa="installer" hidden>
+      <p class="sa-texte">Il manque Santé Connect, l'application d'Android qui rassemble les données de santé. Installe-la ou mets-la à jour, puis reviens ici.</p>
+      <button type="button" class="btn primary sa-large" id="sa-installer">Installer Santé Connect</button>
+    </div>
+
+    <div data-sa="connecter" hidden>
+      <p class="sa-texte">Récupère les <b>pas</b> et les <b>exercices</b> de ta montre&nbsp;: course, marche, natation, vélo… Ils passent par Santé Connect, le carnet de santé d'Android.</p>
+      <ul class="sa-liste">
+        <li>L'app <b>lit</b> seulement, elle n'écrit rien dans ton carnet.</li>
+        <li>Tes données sont rangées sur le serveur de l'app, visibles par toi seul. Jamais utilisées pour la publicité, ni envoyées au coach IA.</li>
+        <li>Un exercice n'entre dans ton cardio que si tu l'ajoutes.</li>
+        <li>Tu peux tout arrêter et tout effacer ici.</li>
+      </ul>
+      <label class="sa-choix"><input type="checkbox" id="sa-poids"><span>Recopier aussi mes pesées dans ma courbe de poids. Le poids le plus récent devient celui de ton profil, que le coach IA voit si tu l'utilises.</span></label>
+      <button type="button" class="btn primary sa-large" id="sa-connecter">J'accepte, connecter ma montre</button>
+      <p class="sa-aide">Avec une montre Samsung, ouvre d'abord Samsung Health&nbsp;: Paramètres › Santé Connect, et autorise les pas et les exercices. Détail dans la <a href="/confidentialite">politique de confidentialité</a>.</p>
+    </div>
+
+    <div data-sa="connecte" hidden>
+      <p class="sa-texte">Connectée.{% if synchro %} Dernière lecture le {{ synchro }}.{% endif %}</p>
+      <button type="button" class="btn sa-large label-icon" id="sa-actualiser"><svg class="icon icon-sm"><use href="/static/img/icons.svg#refresh"/></svg>Actualiser</button>
+    </div>
+    <p id="sa-etat" class="sa-etat" role="status" aria-live="polite"></p>
+    <button type="button" class="btn sa-large" id="sa-reglages" hidden>Ouvrir Santé Connect</button>
+  </div>
+  {% else %}
+  <div class="card">
+    <h2 class="sa-surtitre">Ma montre</h2>
+    {% if liaison %}
+      <p class="sa-texte">Connectée depuis l'application Android.{% if synchro %} Dernière lecture le {{ synchro }}.{% endif %} Ouvre l'application sur ton téléphone pour actualiser.</p>
+    {% else %}
+      <p class="sa-texte">Les pas et les exercices de ta montre se récupèrent depuis <b>l'application Android</b> de Muscu Tracker&nbsp;: un site web n'a pas le droit de les lire. Une fois la montre connectée, tout s'affiche aussi ici.</p>
+      <p class="sa-aide">Pas encore disponible sur iPhone.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if donnees %}
+  {# ── Pas ────────────────────────────────────────────────────── #}
+  <section class="card" id="pas" aria-label="Pas">
+    <h2 class="sa-surtitre">Pas aujourd'hui</h2>
+    <p class="sa-chiffre">{{ '{:,}'.format(pas.aujourdhui).replace(',', ' ') }}</p>
+    {% if pas.vide %}
+      <p class="sa-texte">Aucun pas reçu sur les 7 derniers jours.</p>
+    {% else %}
+      <ul class="sa-barres" aria-label="Pas des 7 derniers jours">
+        {% for b in pas.barres %}
+          <li class="sa-barre{% if b.actuel %} sa-barre--actuel{% endif %}">
+            <span class="sa-barre-val">{% if b.pas %}{{ (b.pas / 1000)|round(1)|fr }}k{% else %}—{% endif %}</span>
+            <span class="sa-barre-rail"><span class="sa-barre-plein" style="height:{{ b.haut }}%"></span></span>
+            <span class="sa-barre-jour">{{ b.jour }}<span class="sr-only"> {{ b.date|jour_mois }}, {{ b.pas }} pas</span></span>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if pas.moyenne %}<p class="sa-aide">Moyenne des jours précédents&nbsp;: {{ '{:,}'.format(pas.moyenne).replace(',', ' ') }} pas. Les jours sans mesure ne comptent pas.</p>{% endif %}
+    {% endif %}
+  </section>
+
+  {# ── Exercices proposés ─────────────────────────────────────── #}
+  <section class="card" id="exercices" aria-label="Exercices de la montre">
+    <h2 class="sa-surtitre">Exercices à ajouter{% if proposes %} · {{ proposes|length }}{% endif %}</h2>
+    {% if not proposes %}
+      <p class="sa-texte">Rien en attente. Un exercice enregistré par ta montre apparaîtra ici, prêt à rejoindre ton cardio. La musculation n'est pas reprise&nbsp;: tu la notes déjà dans tes séances.</p>
+    {% else %}
+      <ul class="sa-exos">
+      {% for e in proposes %}
+        <li class="sa-exo">
+          <div class="sa-exo-nom">{{ e.libelle or e.activite }} <span class="sa-exo-date">{{ e.date|string|jour_mois }}</span></div>
+          <div class="sa-exo-detail">{{ e.duree_min|duree_cardio }}{% if e.distance_km %} · {{ e.distance_km|round(2)|fr }} km{% endif %}{% if e.calories %} · {{ e.calories }} kcal{% endif %}{% if e.fc_moy %} · {{ e.fc_moy }} bpm{% endif %}</div>
+          <div class="sa-exo-actions">
+            <form method="post" action="/sante/exercices/{{ e.id }}/ajouter"><button type="submit" class="btn primary" aria-label="Ajouter {{ e.libelle or e.activite }} du {{ e.date|string|jour_mois }}">Ajouter</button></form>
+            <form method="post" action="/sante/exercices/{{ e.id }}/ignorer"><button type="submit" class="btn" aria-label="Ignorer {{ e.libelle or e.activite }} du {{ e.date|string|jour_mois }}">Ignorer</button></form>
+          </div>
+        </li>
+      {% endfor %}
+      </ul>
+      {% if proposes|length > 1 %}
+        <form method="post" action="/sante/exercices/ajouter-tout"><button type="submit" class="btn sa-large">Tout ajouter ({{ proposes|length }})</button></form>
+      {% endif %}
+      <p class="sa-aide">Un exercice ajouté compte comme une séance de cardio, y compris dans les défis entre amis. Sa dépense ne change pas ton objectif de calories, qui tient déjà compte de ton activité.</p>
+    {% endif %}
+  </section>
+
+  {# ── Arrêter ────────────────────────────────────────────────── #}
+  <section class="card" id="arreter" aria-label="Arrêter">
+    <h2 class="sa-surtitre">Arrêter</h2>
+    {% if liaison %}
+    <form method="post" action="/sante/deconnecter" class="sa-stop"><button type="submit" class="btn sa-large">Déconnecter, garder mes données</button></form>
+    {% endif %}
+    <details class="sa-effacer">
+      <summary>Tout effacer</summary>
+      <p class="sa-texte">Efface les pas, les exercices reçus, et retire de ton historique les cardios et les pesées venus de la montre. C'est définitif.</p>
+      <form method="post" action="/sante/deconnecter" class="sa-stop"><input type="hidden" name="effacer" value="1"><button type="submit" class="btn btn-danger sa-large">Oui, tout effacer</button></form>
+    </details>
+  </section>
+  {% endif %}
+  {% endif %}
+
+  <style>
+    #sa-tel [hidden] { display: none; }
+    .sa-surtitre { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; text-transform: uppercase; color: var(--text-1); margin: 0 0 10px; }
+    .sa-texte { font-size: 0.85rem; color: var(--text-2); line-height: 1.5; margin: 0 0 8px; }
+    .sa-texte b, .sa-liste b { color: var(--text-1); font-weight: 600; }
+    .sa-aide { font-size: 0.75rem; color: var(--text-3); line-height: 1.45; margin: 10px 0 0; }
+    .sa-aide a { color: var(--text-2); }
+    .sa-liste { font-size: 0.82rem; color: var(--text-2); line-height: 1.5; padding-left: 18px; margin: 0 0 12px; }
+    .sa-choix { display: flex; gap: 10px; align-items: flex-start; font-size: 0.82rem; color: var(--text-2); line-height: 1.45; margin: 0 0 12px; cursor: pointer; }
+    .sa-choix input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+    .sa-large { width: 100%; justify-content: center; text-align: center; margin-top: 6px; }
+    .sa-etat { font-size: 0.82rem; color: var(--text-2); margin: 8px 0 0; }
+    .sa-etat:empty { display: none; }
+    .sa-etat.sa-ko { color: #FF9F0A; }
+    .sa-chiffre { font-family: var(--font-display); font-size: 3rem; font-weight: 700; line-height: 1; color: var(--text-1); margin: 0 0 14px; }
+    .sa-barres { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .sa-barre { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 0.75rem; color: var(--text-3); }
+    .sa-barre-rail { width: 100%; height: 72px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--border-default); }
+    .sa-barre-plein { width: 100%; background: var(--border-hover); border-radius: 2px 2px 0 0; }
+    .sa-barre--actuel { color: var(--text-1); }
+    .sa-barre--actuel .sa-barre-plein { background: var(--text-1); }
+    .sa-exos { list-style: none; padding: 0; margin: 0 0 6px; }
+    .sa-exo { padding: 12px 0; border-top: 1px solid var(--border-default); }
+    .sa-exo:first-child { border-top: 0; padding-top: 0; }
+    .sa-exo-nom { font-size: 0.95rem; font-weight: 600; color: var(--text-1); }
+    .sa-exo-date { font-weight: 400; color: var(--text-3); font-size: 0.82rem; margin-left: 4px; }
+    .sa-exo-detail { font-size: 0.82rem; color: var(--text-2); margin: 3px 0 8px; }
+    .sa-exo-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sa-exo-actions .btn { width: 100%; justify-content: center; }
+    .sa-effacer { margin-top: 12px; }
+    .sa-effacer summary { font-size: 0.85rem; color: var(--text-3); cursor: pointer; padding: 8px 0; }
+  </style>
+{% endblock %}

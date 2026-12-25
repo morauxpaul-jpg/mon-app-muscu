@@ -86,6 +86,11 @@ ATTENDU = {
               "created_at"),                                   # v53
     "defis_participants": ("id", "defi_id", "user_id", "etat", "created_at",
                            "repondu_le"),                      # v53
+    "sante_liaison": ("user_id", "poids", "accord_le", "synchro_le"),   # v55
+    "sante_jours": ("user_id", "date", "pas", "poids_kg", "updated_at"),  # v55
+    "sante_exercices": ("id", "user_id", "source_id", "activite", "libelle", "date",
+                        "debut", "fin", "duree_min", "distance_km", "calories",
+                        "fc_moy", "etat", "serie", "created_at"),        # v55
     # Vues (lecture seule, côté serveur)
     "user_last_activity": ("user_id", "last_date"),            # v37, v44
     "admin_history_stats": ("total_rows", "total_tonnage", "total_seances",

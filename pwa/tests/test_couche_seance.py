@@ -127,7 +127,6 @@ IMPORTS_ENTRE_ROUTES = {
     ("onboarding", "parrainage"),
     ("premium", "billing"),
     ("programme", "generator"),
-    ("progres", "nutrition"),
 }
 
 
