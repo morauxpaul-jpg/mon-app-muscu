@@ -1,5 +1,143 @@
 # RAPPORT D'AUDIT — Muscu Tracker PRO
 
+## Audit complet du 25/12/2026 · commit `563b30b` · **6,65 / 10** (133 / 20)
+
+**Commit audité** : `563b30b` (PR #128), déployé sur Railway (SUCCESS, démarré le 25/12 à 15:01 UTC).
+**Méthode** : lecture seule en production (`select` Supabase, journaux et métriques Railway). Aucun code modifié, aucune écriture en base, aucune PR touchée. Les défauts sont reproduits en local, sur la fausse base des tests et dans Chromium (375 × 812). Ce qui est seulement lu dans le code est signalé.
+**Distribution** : site web, plus un APK Android remis à la main (la lecture de la montre l'a fait revenir). B1 et B5, « sans objet » le 04/11, redeviennent donc d'actualité.
+**Dépôt public** : le constat P-1 (paiement) est décrit sans mode d'emploi ; le détail est donné au propriétaire hors du dépôt.
+
+### 1. Verdict
+
+> 1. L'app est solide au quotidien : 2 076 tests Python et 191 tests JS verts, 0 erreur serveur en 7 jours, aucune fuite entre comptes sur 2 028 requêtes d'intrusion.
+> 2. Depuis le 04/11, trois points importants sont réglés : la base est sauvegardée chaque jour, les relances respectent le refus, la faille de Capacitor est corrigée.
+> 3. Mais cet audit trouve quatre défauts importants que les précédents avaient manqués : activation de PRO trop permissive, séries envoyées sur le compte d'un autre, coach qui ignore le profil, charge augmentée après une longue pause.
+> 4. Le vrai frein n'est pas technique : 2 comptes actifs sur 30 jours, 0 paiement commencé en 51 jours.
+
+**Prêt à ouvrir largement : NON.** À lever d'abord : P-1 (paiement), D-1 (données d'un autre compte), B4 (SIRET), et B1 tant que l'APK affiche des pubs.
+
+**Pourquoi la note ne monte pas.** Les corrections faites valent +2 points (notifications, robustesse). Les défauts trouvés en retirent 3 (coach, hors ligne, monétisation). Ils ne sont pas nouveaux : `routes/billing.py`, `routes/coach_seance.py`, `static/js/offline.js` et `core/muscu.py` n'ont pas changé depuis le 04/11 (`git diff b9847f6 HEAD`). L'app n'a pas reculé ; la note du 04/11 était trop haute.
+
+### 2. Notes
+
+Grille du 04/11 : 7 = prêt au lancement ; 8 = solide ; 9 = au niveau des meilleures apps.
+
+| Axe | 04/11 | 25/12 | Pourquoi | Pour le point suivant |
+|---|---:|---:|---|---|
+| 1 Onboarding | 7 | **7** | Inchangé | 3 personnes réelles sous 3 min ; m5 |
+| 2 Saisie de séance | 7 | **7** | Rapide, rien de perdu ; mais S-1 et I-2 | S-1 et I-2 corrigés |
+| 3 Programme | 7 | **7** | Complet ; page de 5 123 éléments sur le décor chargé | Blocs ou cycles |
+| 4 Progression | 7 | **7** | Chiffres justes ; m1 et m2 toujours là | m1, m2 |
+| 5 Coach IA | 6 | **5** | « Séance du coach » ne lit jamais le profil (C-1) ; qualité non évaluée | C-1, puis I-7 |
+| 6 Générateur IA | 6 | **6** | Non évalué sur le vrai modèle | I-7 |
+| 7 Nutrition | 8 | **8** | Inchangé | — |
+| 8 Cardio | 6 | **6** | La montre est lue ; le GPS s'arrête encore à la 1re erreur | I-4, m3 |
+| 9 Hors ligne | 7 | **6** | D-1 et H-1 ; « Terminer » hors ligne est réparé | D-1, H-1 |
+| 10 Notifications | 6 | **7** | Refus respecté (PR #109), envoi retenté ; 0 erreur sur 123 envois en 45 jours | Réception vérifiée sur appareil |
+| 11 Design | 7 | **7** | 0 débordement sur 11 écrans ; deux aplats verts sur Corps, trois noms pour l'offre | m6, m7 |
+| 12 Performance | 6 | **6** | Cause trouvée (V-1), pas encore corrigée | Accueil sous 500 ms (médiane) |
+| 13 Architecture | 7 | **7** | Couches et plafonds tenus | — |
+| 14 Modèle de données | 8 | **8** | 0 orpheline, 0 doublon, 0 valeur absurde | Bornes sur `reps` et `poids` |
+| 15 Sécurité | 8 | **8** | 2 028 requêtes d'intrusion : 0 fuite, données de la victime intactes | — |
+| 16 Robustesse | 6 | **7** | Sauvegarde quotidienne active ; 0 erreur 5xx | Une restauration réelle ; R-1 |
+| 17 Tests | 7 | **7** | Tout est vert, mais aucun test ne couvrait P-1, D-1, C-1, S-1 | Un test par défaut corrigé |
+| 18 Monétisation | 5 | **4** | P-1 ; pas de SIRET ; fin d'essai muette ; 0 paiement commencé | P-1, I-6, B4 |
+| 19 Rétention | 6 | **6** | Outils en place, presque personne pour les utiliser | 10 utilisateurs réels suivis 30 jours |
+| 20 Accessibilité | 7 | **7** | 0 bouton sans nom, 0 contraste faible détecté ; éditeur de séance sans titre principal | Lecteur d'écran sur appareil |
+
+Total **133 / 20 = 6,65**. Produit 53/8 = 6,6 · Plateforme 26/4 = 6,5 · Technique 37/5 = 7,4 · Business 17/3 = 5,7.
+
+### 3. Constats
+
+#### Importants, nouveaux
+
+| # | Constat | Preuve | Correction | Effort · mode |
+|---|---|---|---|---|
+| **P-1** | **PRO s'active sans contrôle suffisant au retour de paiement.** La page se fie à l'état de la commande, pas à celui de l'abonnement ni du paiement. | `routes/billing.py:205`, reproduit en local dans deux cas. Aucun abus recherché ni constaté en production. | N'activer que si le paiement est encaissé et le droit encore valable ; même règle dans le webhook | S · **élevé** |
+| **D-1** | **Des séries hors ligne peuvent partir sur le compte d'un autre.** La file d'attente du téléphone ne note pas à qui elle appartient. | Reproduit : A fait une série hors ligne, sa session expire, B se connecte sur le même téléphone → la série est enregistrée chez B. Le bouton « Déconnexion » vide bien la file (`static/js/offline.js:394`). | Étiqueter chaque envoi avec le compte, n'envoyer que les siens | S · **élevé** |
+| **C-1** | **« Séance du coach » ignore niveau, objectif et matériel.** Le code les cherche dans le profil ; ils sont dans les réponses d'inscription. | `routes/coach_seance.py:115-118`. Reproduit : la consigne envoyée à l'IA dit « non précisé » trois fois, inscription remplie. En production : 0 compte sur 15 a ces champs dans `profiles`, 14 dans `onboarding`. | Lire l'inscription, comme le coach de discussion (`routes/coach.py:619-622`) | S · **élevé** (IA) |
+| **S-1** | **Après une longue pause, l'app propose de monter la charge.** L'accueil dit « reprends en douceur », la séance dit l'inverse. | Reproduit : 3 × 8 à 80 kg, puis 7, 60 ou 200 jours sans rien → toujours « Monte à 82,5 kg (+2,5) ». `core/muscu.py:227` ne regarde pas la date. Risque de blessure. | Au-delà de 3 semaines, proposer moins (par exemple −10 %) ; à régler avec I-2 | S · moyen |
+| **H-1** | **« Prêtes hors-ligne » annoncé à tort** (I-3 du 04/11, précisé). Des fichiers de la séance manquent dans la réserve du téléphone. | `static/service-worker.js` : ni `seance.css`, ni `styles-extraits.css`, ni `erreurs.js`, ni `push.js`. Après une mise à jour, si seul l'accueil a été ouvert en ligne : « Enregistrer la séance » est hors de l'écran, puis recouvert par le chrono (0 % du bouton touchable). **Aucune donnée perdue** : tout arrive en base au retour du réseau. | Ajouter les fichiers ; un test compare la liste aux pages | S · moyen |
+| **V-1** | **Cause de la lenteur d'ouverture trouvée** (I-5). Deux contrôles se font l'un après l'autre à la première page après 10 minutes. | Journaux : `auth/v1/admin/users` 245 ms (médiane), puis `profiles` 408 ms, contre ~30 ms pour les autres lectures. `/accueil` : médiane 740 ms. `app.py:257-259`. Le premier contrôle double la clé étrangère `profiles → auth.users` (suppression en cascade). | Ne vérifier le compte que si le profil est absent ; garder les connexions ouvertes ; lire en parallèle | M · **élevé** (connexion) |
+| **L-1** | **La politique de confidentialité oublie les photos.** Elle dit « aucune photo », alors que les photos de progression sont gardées sur le serveur. | `templates/confidentialite.html:32` et liste l.18-30 ; `core/db_photos.py` | Ajouter les photos à la liste, corriger la phrase | S · moyen |
+
+#### Importants, déjà connus et toujours ouverts
+
+| # | Constat | État au 25/12 |
+|---|---|---|
+| B1 | Pubs AdMob sans demande de consentement | `static/js/ads.js` et `MainApplication.java` lancent la pub sans formulaire. Redevient bloquant avec l'APK. |
+| B4 | Vente sans SIRET | `EDITEUR_SIRET` absent de Railway ; PR #115 en attente du propriétaire. |
+| B5 | Déclarations Play Store | `docs/PLAY_STORE.md:70` dit encore « pas de publicité ». Utile seulement avant un dépôt sur le Play Store. |
+| I-2 | Semaine allégée oubliée après la 1re série | Reproduit : « 72,5 kg, loin de l'échec », puis « Monte à 82,5 kg » (`routes/seance.py:488`, `:702`). |
+| I-4 | GPS coupé à la moindre erreur | Reproduit : un simple délai dépassé arrête le suivi ; le relancer repart de 0 km. |
+| I-6 | Fin d'essai muette | Reproduit : essai fini depuis 2 h, le mot « essai » n'apparaît pas sur l'accueil. |
+| I-7 | IA jamais évaluée sur le vrai modèle | Inchangé (pas de clé dans cette session). |
+
+#### Mineurs
+
+- **R-1 · Saisies trafiquées** : `reps: "inf"`, un nombre de 400 chiffres ou un corps JSON qui n'est pas un objet donnent une erreur 500 (environ 25 routes) ; `reps` et `poids` n'ont pas de maximum. Seul l'auteur de la requête est touché ; rien de tel en production.
+- **R-2 · Sauvegarde** : un échec le 20/12 (délai dépassé côté stockage), sans nouvelle tentative (`pwa/tools/sauvegarde_photos.py`). La suivante a réussi. Restauration réelle jamais essayée.
+- **R-3 · Coach** : aucun délai maximal posé sur l'appel à l'IA (10 minutes par défaut), lu dans le code.
+- **R-4 · Android** : `allowBackup="true"` laisse Android copier les données de l'app dans la sauvegarde du téléphone.
+- **R-5 · Dépôt public** : une adresse personnelle sert d'exemple dans un commentaire (`routes/admin.py:4`). Les alertes Dependabot sont désactivées.
+- **Du 04/11, toujours ouverts** : m1 (progression calculée sur la dernière séance, `core/exercise_stats.py:141-143`), m2 (« 1RM 101.3 kg »), m3 (secondes Strava perdues, `core/strava_import.py:229`, lu), m4 (texte des pesées), m5 (lien d'ami, `routes/onboarding.py:223`, lu), m6 (PRO, Premium et VIP mêlés), m7 (deux aplats verts sur Corps, vu), m9 (« Effacer TOUTES les données ? »), m12 (guide Play Store), m13 (Pillow, outil de développement ; PR Dependabot #123).
+- **Non revérifiés** : m8 (accessibilité, en partie), m11 (outils de démo).
+
+#### Corrigé depuis le 04/11 (vérifié)
+- **B2** Capacitor (PR #125) · **B3** sauvegarde (PR #110, #112) · **I-1** relances malgré le refus (PR #109) · **m10** relance non comptée (`core/db_push.py:228-255`) · « Terminer » hors ligne (seconde moitié de I-3).
+
+#### Ce qui tient (vérifié)
+- **Séparation des comptes** : un compte PRO intrus essaie toutes les routes sauf déconnexion et suppression de compte, avec les identifiants d'une victime : 2 028 requêtes, 0 fuite, données de la victime intactes. Sans connexion, seules les pages publiques répondent.
+- **Base** : 24 tables, RLS partout, 0 droit client, 18 migrations, 0 ligne orpheline, 0 doublon, 0 série future.
+- **Exploitation** : 0 erreur 5xx en 7 jours ; un test rouge bloque bien le déploiement (vu sur la PR #125, corrigé par #126) ; sauvegarde quotidienne de 2,6 Mo.
+- **Lecture légère** : 4 à 8 lectures en base par page en local, pages compressées de 9 à 26 Ko sur le décor simple.
+- **Santé Connect** : lecture seule, et rien n'est envoyé au coach.
+
+### 4. Usage réel (production, 25/12)
+
+15 comptes, 7 avec un historique, **2 actifs sur 30 jours, 1 sur 7 jours**. Dernière inscription : semaine du 12/10. En 51 jours : 14 séances terminées, 3 programmes générés, 3 messages au coach, **0 paiement commencé**. Ces chiffres ne notent rien, mais ils disent où est la priorité une fois P-1 et D-1 corrigés : trouver 10 personnes réelles, plutôt qu'ajouter des fonctions.
+
+### 5. Plan
+
+| Ordre | PR | Corrige | Effort | Mode |
+|---|---|---|---|---|
+| 1 | Paiement : activer PRO seulement quand le droit est réel | P-1 | S | **élevé** |
+| 2 | File hors ligne rattachée au compte | D-1 | S | **élevé** |
+| 3 | Reprise et semaine allégée : ne plus pousser la charge | S-1, I-2 | S | moyen |
+| 4 | Séance du coach : lire niveau, objectif, matériel | C-1 | S | **élevé** |
+| 5 | Fichiers manquants hors ligne | H-1 | S | moyen |
+| 6 | Ouverture plus rapide | V-1 | M | **élevé** |
+| 7 | GPS et secondes Strava | I-4, m3 | S | moyen |
+| 8 | Fin d'essai annoncée | I-6 | S | moyen |
+| 9 | Textes : photos, PRO partout, formats français | L-1, m2, m4, m6, m9 | S | moyen |
+| 10 | Saisies bornées, sauvegarde retentée, délai du coach | R-1, R-2, R-3 | M | moyen |
+| 11 | Évaluer coach et générateur sur le vrai modèle | I-7 | S | **élevé** |
+
+**Décisions du propriétaire** : statut et SIRET (B4) ; pubs dans l'APK, à couper ou à équiper d'un consentement (B1) ; activer les alertes Dependabot ; PR Dependabot #123.
+
+**Prompts prêts à coller** :
+
+1. « Audit du 25/12, P-1 : dans `routes/billing.py`, `success()` et le webhook `checkout.session.completed` activent PRO sans vérifier que le paiement est encaissé et le droit encore valable. Corrige les deux avec la même fonction. Tests : abonnement résilié, paiement remboursé, paiement non encaissé, achat à vie valide, mensuel valide. »
+2. « Audit du 25/12, D-1 : la file `muscu_offline_queue` de `static/js/offline.js` ne porte pas de compte. Étiquette chaque envoi, n'envoie que ceux du compte connecté, garde les autres, et traite les anciens envois sans étiquette sans perdre de série. Vide aussi `muscu_offline_rejets` à la déconnexion. Test navigateur : A hors ligne, session expirée, B se connecte → rien chez B, tout chez A à son retour. »
+3. « Audit du 25/12, S-1 et I-2 : `_suggestion_for` propose de monter la charge après 60 ou 200 jours d'arrêt, et oublie la semaine allégée et le conseil du coach après la 1re série (`routes/seance.py:488`, `:702`). Tests : pause de 7, 30 et 200 jours, semaine allégée, séance de reprise. »
+4. « Audit du 25/12, C-1 : `routes/coach_seance.py` passe `get_profile` à `consigne_ia`, qui y cherche niveau, objectif et équipement ; ils sont dans l'inscription (`onboarding`). Test : la consigne contient les trois valeurs. »
+5. « Audit du 25/12, H-1 : complète `APP_SHELL` (`static/service-worker.js`) avec les fichiers de la séance. Test : chaque feuille de style et script de la page séance est dans la liste. Test navigateur : accueil en ligne, séance hors ligne, « Enregistrer » touchable. »
+6. « Audit du 25/12, V-1 : dans `app.py`, `auth_user_exists` s'exécute avant `get_profile` toutes les 10 minutes. Ne l'appelle que si le profil est absent, garde la déconnexion d'un compte supprimé, et allonge la durée de vie des connexions. Mesure avant et après dans les journaux Railway. Objectif : médiane de `/accueil` sous 500 ms. »
+
+### 6. Non vérifié
+- La qualité réelle des réponses de l'IA, un vrai paiement Stripe, l'app sur un vrai téléphone, un lecteur d'écran, la restauration d'une sauvegarde.
+- Les en-têtes du site en production : le réseau de cette session refuse le domaine.
+
+### Annexe — Commandes et résultats
+- `python -m pytest tests -q` (74 tests navigateur compris) : 2 076 passés, 0 échec. `node tests/js/run.js` : 191 passés.
+- `pip-audit` production : 0 avis ; développement : Pillow 12.3.0. `npm audit` : 3 avis (2 modérés, 1 élevé sur `tar`, outil de compilation).
+- Supabase `get_advisors` : seulement les deux alertes acceptées dans `CONTEXT.md` ; 1 clé étrangère sans index, 4 index inutilisés.
+- Railway, 7 jours, médianes : `/accueil` 740 ms, `/seance` 205, `/seance/save-exo` 440, `/nutrition` 440, `/tasks/reactivation` 1 919.
+- Écrans 375 × 812 (11 pages) : 0 débordement, 0 erreur console, 0 élément sans nom.
+- Scripts de reproduction : hors dépôt, sur la fausse base des tests ; aucun compte créé en production.
+
+# Historique : audit du 04/11 et précédents (conservés tels quels)
+
 ## Audit avant publication du 04/11/2026 · commit `b9847f6` (puis `e65853a`) · **6,7 / 10** avant publication (134 / 20) · web seulement
 
 **Commit audité** : `b9847f6` (PR #106), déployé sur Railway (`de589d65`, SUCCESS, démarré le 03/11 à 20:09 UTC). La PR #107 (`e65853a`, jour logique du navigateur) a été fusionnée pendant l'audit, à 07:23 UTC, CI verte : suites rejouées dessus, parcours non rejoués.
