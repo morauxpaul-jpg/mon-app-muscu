@@ -429,12 +429,17 @@ def _security_headers(response):
 # fiable AVANT le rendu : le JavaScript, lui, arrive après la peinture, donc
 # un prix aurait le temps d'apparaître une fraction de seconde.
 NATIVE_UA_MARKER = "MuscuTrackerApp"
+# …sauf que le service worker redemande les pages sans ce marqueur : Android
+# ne le lui donne pas. static/js/coquille.js pose alors ce cookie. Le cookie
+# de l'app et celui de Chrome sont séparés : le web n'est pas concerné.
+NATIVE_COOKIE = "coquille"
 
 
 def _is_native_app() -> bool:
     """True dans l'application Android/iOS, False sur le web et la PWA."""
     try:
-        return NATIVE_UA_MARKER in (request.headers.get("User-Agent") or "")
+        return (NATIVE_UA_MARKER in (request.headers.get("User-Agent") or "")
+                or request.cookies.get(NATIVE_COOKIE) == "1")
     except Exception:
         return False
 

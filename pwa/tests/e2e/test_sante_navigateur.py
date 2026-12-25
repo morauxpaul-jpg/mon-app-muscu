@@ -95,3 +95,35 @@ def test_une_app_trop_ancienne_le_dit(serveur, telephone):
     pg.context.add_init_script("delete window.Capacitor.Plugins.Sante;")
     pg.goto(serveur + "/sante")
     pg.wait_for_selector("text=Ta version de l'application est trop ancienne")
+
+
+def test_lapp_est_reconnue_meme_si_le_service_worker_perd_son_nom(serveur, navigateur):
+    """Le vrai téléphone (25/12/2026) : la page connaît le nom de l'app, mais
+    les demandes du service worker partent avec celui de Chrome. Le bouton de
+    connexion manquait. Ici le réseau n'annonce jamais l'app, la page si."""
+    ctx = navigateur.new_context(viewport={"width": 390, "height": 844}, locale="fr-FR",
+                                 user_agent=UA.replace(" MuscuTrackerApp/1", ""))
+    ctx.add_init_script("localStorage.setItem('tutoSeen','true'); localStorage.setItem('notifPrompted','1');"
+                        f"Object.defineProperty(navigator, 'userAgent', {{ get: () => '{UA}' }});")
+    ctx.add_init_script(FAUX_MODULE)
+    pg = ctx.new_page()
+    pages = []
+    pg.on("request", lambda r: pages.append(r.url) if r.is_navigation_request() else None)
+    pg.goto(serveur + "/test-vierge")
+    pg.goto(serveur + "/test-login?vip=1&to=/sante")
+    pg.wait_for_selector("#sa-connecter", state="visible")
+    pages.clear()
+    pg.goto(serveur + "/sante")
+    pg.wait_for_selector("#sa-connecter", state="visible")
+    pg.wait_for_timeout(500)
+    assert len(pages) == 1, "une fois reconnue, la page ne se recharge plus"
+    ctx.close()
+
+
+def test_un_navigateur_ne_se_fait_pas_passer_pour_lapp(serveur, navigateur):
+    ctx = navigateur.new_context(locale="fr-FR")
+    pg = ctx.new_page()
+    pg.goto(serveur + "/test-login?vip=1&to=/sante")
+    assert pg.locator("#sa-connecter").count() == 0
+    assert "coquille=1" not in pg.evaluate("document.cookie")
+    ctx.close()
