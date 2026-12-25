@@ -24,7 +24,7 @@ Bloquants (à lever avant d'ouvrir aux premiers utilisateurs) :
 
 Sans objet tant que l'app n'est distribuée que sur le web (gardés pour le jour où un APK reviendrait) : `ads.js` s'arrête hors de l'app native (`pwa/static/js/ads.js:19-21`), donc aucune pub sur le web.
 - **B1 · Pubs AdMob sans consentement.** `pwa/static/js/ads.js:26` lance `AdMob.initialize({})` sans formulaire de consentement ; aucune trace de consentement dans `pwa/static/js`, `pwa/templates` ni `android/app/src`. En Europe, l'identifiant publicitaire demande l'accord de l'utilisateur, et Google exige un outil de consentement certifié pour diffuser.
-- **B2 · Faille critique dans la coquille Android.** `npm audit` : `@capacitor/android` 7.6.6 (`package-lock.json`), avis GHSA-rvm3-566m-v7fv (« contenu distant chargé à l'origine de l'app »), corrigé en 7.6.9. Il faut monter la version et reconstruire l'AAB.
+- **B2 · Faille critique dans la coquille Android.** `npm audit` : `@capacitor/android` 7.6.6 (`package-lock.json`), avis GHSA-rvm3-566m-v7fv (« contenu distant chargé à l'origine de l'app »), corrigé en 7.6.9. Il faut monter la version et reconstruire l'AAB. **Corrigé dans le code le 25/12/2026** (Capacitor 7.6.11, app 1.0.8), l'APK étant revenu pour lire la montre.
 - **B5 · Déclarations Play fausses en l'état.** `docs/PLAY_STORE.md:64-71` prévoit de déclarer « pas de publicité » et « aucune donnée partagée à des fins pub » ; l'app gratuite affiche AdMob. `HIDE_NATIVE_BILLING` n'est pas posé sur Railway (normal hors Play, obligatoire avant le dépôt).
 
 ### 2. Note avant publication (nouvelle grille)

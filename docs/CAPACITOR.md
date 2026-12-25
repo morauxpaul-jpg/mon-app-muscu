@@ -63,7 +63,12 @@ publier avant d'avoir testé la connexion sur un vrai téléphone.
 
 1. **Android Studio** (https://developer.android.com/studio) — installe aussi
    le SDK et Java.
-2. `npm install` à la racine du repo (déjà fait une fois).
+2. `npm ci` à la racine du repo, **avant chaque compilation** : l'enveloppe
+   Android est figée le jour où l'on compile, elle ne se met pas à jour seule.
+3. `npm audit --omit=dev` doit répondre « found 0 vulnerabilities ». Sinon,
+   monter le paquet en cause avant de compiler. L'app 1.0.7 est partie avec
+   Capacitor 7.6.6 et sa faille GHSA-rvm3-566m-v7fv (une page extérieure
+   affichée comme si elle était l'app) ; la 1.0.8 est en 7.6.11.
 
 ## Workflow de build
 
