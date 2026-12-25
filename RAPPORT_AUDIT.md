@@ -80,7 +80,7 @@ Total **133 / 20 = 6,65**. Produit 53/8 = 6,6 · Plateforme 26/4 = 6,5 · Techni
 - **R-3 · Coach** : aucun délai maximal posé sur l'appel à l'IA (10 minutes par défaut), lu dans le code.
 - **R-4 · Android** : `allowBackup="true"` laisse Android copier les données de l'app dans la sauvegarde du téléphone.
 - **R-5 · Dépôt public** : une adresse personnelle sert d'exemple dans un commentaire (`routes/admin.py:4`). Les alertes Dependabot sont désactivées.
-- **Du 04/11, toujours ouverts** : m1 (progression calculée sur la dernière séance, `core/exercise_stats.py:141-143`), m2 (« 1RM 101.3 kg »), m3 (secondes Strava perdues, `core/strava_import.py:229`, lu), m4 (texte des pesées), m5 (lien d'ami, `routes/onboarding.py:223`, lu), m6 (PRO, Premium et VIP mêlés), m7 (deux aplats verts sur Corps, vu), m9 (« Effacer TOUTES les données ? »), m12 (guide Play Store), m13 (Pillow, outil de développement ; PR Dependabot #123).
+- **Du 04/11, toujours ouverts** : m1 (progression calculée sur la dernière séance, `core/exercise_stats.py:141-143`), m2 (« 1RM 101.3 kg »), m3 (secondes Strava perdues, `core/strava_import.py:229`, lu), m4 (texte des pesées), m5 (lien d'ami, `routes/onboarding.py:222`, lu), m6 (PRO, Premium et VIP mêlés), m7 (deux aplats verts sur Corps, vu), m9 (« Effacer TOUTES les données ? »), m12 (guide Play Store), m13 (Pillow, outil de développement ; PR Dependabot #123).
 - **Non revérifiés** : m8 (accessibilité, en partie), m11 (outils de démo).
 
 #### Corrigé depuis le 04/11 (vérifié)
