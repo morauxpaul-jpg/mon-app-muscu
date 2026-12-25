@@ -58,13 +58,19 @@ def _serie_faite(pg, reps, poids):
     carte.get_by_label(f"Répétitions série {n}", exact=True).fill(str(reps))
     carte.get_by_label(f"Poids série {n}", exact=True).fill(str(poids))
     bouton = carte.locator(".serie-encours").nth(n - 1).locator(".serie-valider")
+    # Observé à chaque écriture dans la page, pas à chaque image : le message
+    # s'efface dès que le serveur répond, et une machine chargée (la CI du
+    # 25/12) pouvait répondre entre deux images sans que le test l'ait vu.
     bouton.evaluate("""(b) => { window.__t0 = performance.now(); window.__vu = null;
-      const tick = () => {
+      const obs = new MutationObserver(() => {
         const e = document.querySelector('#exo-anchor-0 .exo-etat');
-        if (e && /Gardé sur l'appareil/.test(e.innerText)) window.__vu = performance.now() - window.__t0;
-        else requestAnimationFrame(tick);
-      };
-      b.click(); requestAnimationFrame(tick); }""")
+        if (!e || !/Gardé sur l'appareil/.test(e.innerText)) return;
+        window.__vu = performance.now() - window.__t0;
+        obs.disconnect();
+      });
+      obs.observe(document.querySelector('#exo-anchor-0'),
+        { childList: true, subtree: true, characterData: true, attributes: true });
+      b.click(); }""")
     pg.wait_for_function("() => window.__vu !== null", timeout=5000)
     return pg.evaluate("window.__vu")
 
