@@ -921,9 +921,8 @@ L'offre Supabase gratuite ne sauvegarde rien (`get_organization` : `plan: free`)
 
 ## Git
 - **Travail par PR** depuis la PR #6 : une branche, une PR, fusion sur `main` ; Railway redéploie après la CI.
-- Auteur : `morauxpaul-jpg <morauxpaul@users.noreply.github.com>`
-- Flags requis : `-c user.name="morauxpaul-jpg" -c user.email="morauxpaul@users.noreply.github.com"`
-- **CACHE_VERSION** : plus besoin de la bumper à chaque déploiement. La route `/service-worker.js` (`app.py`) suffixe la base (`v133` en tête de `pwa/static/service-worker.js`) avec les 8 premiers caractères de `RAILWAY_GIT_COMMIT_SHA` → chaque déploiement invalide le cache du SW automatiquement. Bumper la base uniquement pour forcer un refresh en local ou si l'APP_SHELL change.
+- Auteur des commits : garder le réglage git de la session, sans l'imposer par `-c user.name`. La fusion met le propriétaire comme auteur sur `main`.
+- **CACHE_VERSION** : plus besoin de la bumper à chaque déploiement. La route `/service-worker.js` (`app.py`) suffixe la base (`CACHE_VERSION`, en tête de `pwa/static/service-worker.js`) avec les 8 premiers caractères de `RAILWAY_GIT_COMMIT_SHA` → chaque déploiement invalide le cache du SW automatiquement. Bumper la base uniquement pour forcer un refresh en local ou si l'APP_SHELL change.
 
 ## Conventions UI / UX
 - **Jamais** de `prompt()`, `confirm()`, `alert()` natifs — toujours modal in-app ou inline-confirm

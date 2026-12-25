@@ -1,12 +1,18 @@
 # Règles du propriétaire — à appliquer dans chaque session
 
-Muscu Tracker PRO : app web de musculation (Flask, Supabase, Railway), dans `pwa/`.
-**Avant toute tâche, lire `CONTEXT.md`** (architecture, choix, écarts connus). `RAPPORT_AUDIT.md` contient le dernier audit en tête.
+Muscu Tracker PRO : app web de musculation (Flask, Supabase, Railway), dans `pwa/`, et son enveloppe Android (Capacitor), dans `android/`.
+
+**Avant toute tâche, lire dans `CONTEXT.md` ce qui la concerne** (architecture, choix, écarts connus). Le fichier est trop long pour une seule lecture : le milieu serait coupé. Donc :
+- afficher le plan : `grep -nE '^##' CONTEXT.md` ;
+- lire « Architecture », puis en entier les sections du sujet ;
+- chercher le nom des fichiers et fonctions à modifier (`grep -n`) : les pièges connus sont souvent notés dans une autre section.
+
+`RAPPORT_AUDIT.md` contient le dernier audit en tête, les anciens à la suite : ne lire que le début, sauf besoin précis.
 
 ## Échanges
-- Réponses en **français**, ton direct, phrases courtes. Le propriétaire n'est pas développeur : expliquer sans jargon.
+- Réponses en **français**, ton direct, phrases courtes mais complètes. Le propriétaire n'est pas développeur : expliquer sans jargon. Cela vaut pour les messages qui lui sont adressés ; le code, `CONTEXT.md` et les textes de l'app gardent leur propre style.
 - **Chaque affirmation a une preuve** : fichier et ligne, commande et sortie, requête, journal. **Reproduire un problème avant de l'affirmer**, et dire franchement quand une hypothèse ne se vérifie pas.
-- Pour chaque tâche proposée, indiquer le **mode conseillé** : moyen (petit changement localisé) ou élevé (migration, plusieurs fichiers, sécurité, IA).
+- Pour chaque tâche proposée, indiquer le **mode conseillé** : moyen (par défaut : petit changement localisé) ou élevé (migration, plusieurs fichiers, sécurité, IA).
 
 ## Production
 - **Lecture seule par défaut.**
@@ -20,12 +26,13 @@ Muscu Tracker PRO : app web de musculation (Flask, Supabase, Railway), dans `pwa
 - **Ne jamais fusionner sans un « oui » explicite** du propriétaire. Un message ambigu (faute de frappe, « ok » isolé) se fait confirmer.
 - **Ne jamais fusionner, fermer ni modifier une PR Dependabot.** Le propriétaire s'en charge.
 - **Après chaque fusion, vérifier le déploiement Railway** : statut SUCCESS, puis la ligne de démarrage « schéma : N tables et vues vérifiées, rien ne manque », sans erreur dans les journaux.
-- **Tests avant de pousser** :
-  - `cd pwa && python -m pytest tests -q`, tests navigateur `tests/e2e` compris ;
+- **Tests avant de pousser**, lancés depuis le dossier `pwa/` :
+  - `python -m pytest tests -q`, tests navigateur `tests/e2e` compris ;
   - `node tests/js/run.js` ;
   - un correctif doit avoir un test qui **échoue sans lui**.
 - Tenir `CONTEXT.md` à jour dans la même PR : description, arbre des fichiers, nombre de tests.
 - Le test `test_couche_seance` limite les modules de calcul à 250 lignes.
+- **Android** : l'app affiche le site en ligne. Un changement dans `pwa/` arrive donc seul sur les téléphones ; un changement dans `android/` demande un nouvel APK. Avant de compiler, suivre `docs/CAPACITOR.md`.
 - Alpine est en mode CSP : pas d'expression complexe dans les gabarits (voir `CONTEXT.md`, « Sécurité du navigateur »).
 
 ## Audits
