@@ -215,3 +215,18 @@ def test_pas_de_pub_app_open_pendant_une_seance():
     assert "public void setInSession(boolean active)" in act
     assert "MTAds.setInSession(enSeance)" in base
     assert "setInSession(true)" in seance and "setInSession(false)" in seance
+# ── Derrière le service worker, le marqueur disparaît ──
+
+
+def test_le_cookie_de_la_coquille_remplace_le_marqueur(fake_db, logged_in):
+    """Android ne donne pas le User-Agent de l'app au service worker : dès la
+    deuxième page, le serveur ne voyait plus qu'un navigateur (25/12/2026)."""
+    assert 'id="sa-connecter"' not in logged_in.get("/sante", headers=UA_WEB).get_data(as_text=True)
+    logged_in.set_cookie("coquille", "1")
+    assert 'id="sa-connecter"' in logged_in.get("/sante", headers=UA_WEB).get_data(as_text=True)
+
+
+def test_le_cookie_masque_aussi_les_tarifs_pour_le_play_store(fake_db, gratuit, play_store):
+    gratuit.set_cookie("coquille", "1")
+    html = gratuit.get("/premium", headers=UA_WEB).get_data(as_text=True)
+    assert "€" not in html and "/billing/checkout" not in html

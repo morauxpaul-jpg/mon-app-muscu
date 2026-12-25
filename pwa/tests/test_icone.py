@@ -8,7 +8,7 @@ rognée en rond (le manifeste la sert aussi en « maskable »).
 import math
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageChops
 
 FOND = (0x00, 0x00, 0x00)
 VERT = (0xC8, 0xF0, 0x31)
@@ -65,3 +65,37 @@ def test_le_logo_du_sprite_est_le_meme_haltere_que_licone():
         rects.append((int(val["x"]), int(val["y"]), int(val["width"]),
                       int(val["height"]), int(val.get("rx", 0))))
     assert rects == HALTERE
+
+
+def test_lapp_android_a_la_meme_icone_que_le_site():
+    """Le 14/10, seule l'icône du site a changé : l'app installée le 25/12
+    montrait encore l'haltère bleu, à l'accueil du téléphone et au démarrage."""
+    import sys
+    sys.path.insert(0, "tools")
+    from dessiner_icone import fichiers
+    perimes = []
+    for chemin, voulue in fichiers().items():
+        with Image.open(chemin) as im:
+            if im.size != voulue.size:
+                perimes.append(chemin)
+                continue
+            # Une autre version de Pillow peut arrondir un bord d'un cheveu.
+            ecart = ImageChops.difference(im.convert("RGBA"), voulue.convert("RGBA")).getextrema()
+            if max(haut for _, haut in ecart) > 12:
+                perimes.append(chemin)
+    assert not perimes, f"relancer tools/dessiner_icone.py : {perimes}"
+
+
+def test_le_fond_de_licone_android_est_le_noir_de_lapp():
+    fond = open("../android/app/src/main/res/values/ic_launcher_background.xml", encoding="utf-8").read()
+    assert ">#000000<" in fond
+
+
+def test_lhaltere_android_tient_dans_la_zone_jamais_rognee():
+    """Icône adaptative : 108 unités de côté, seul le disque central de 66
+    est garanti, quelle que soit la forme choisie par le téléphone."""
+    with Image.open("../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png") as im:
+        cote, a = im.width, im.convert("RGBA").getchannel("A")
+        hors = [(x, y) for x in range(cote) for y in range(cote)
+                if a.getpixel((x, y)) and math.hypot(x + .5 - cote / 2, y + .5 - cote / 2) > cote * 33 / 108]
+    assert not hors, hors[:5]

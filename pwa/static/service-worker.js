@@ -27,6 +27,7 @@ const APP_SHELL = [
   "/static/fonts/barlow-condensed-latin-500-normal.woff2",
   "/static/fonts/barlow-condensed-latin-600-normal.woff2",
   "/static/fonts/barlow-condensed-latin-700-normal.woff2",
+  "/static/js/coquille.js",
   "/static/js/sw-register.js",
   "/static/js/offline.js",
   "/static/js/alpine-composants.js",

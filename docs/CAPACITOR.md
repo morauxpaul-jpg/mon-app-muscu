@@ -69,6 +69,9 @@ publier avant d'avoir testé la connexion sur un vrai téléphone.
    monter le paquet en cause avant de compiler. L'app 1.0.7 est partie avec
    Capacitor 7.6.6 et sa faille GHSA-rvm3-566m-v7fv (une page extérieure
    affichée comme si elle était l'app) ; la 1.0.8 est en 7.6.11.
+4. L'icône et l'écran de démarrage sont figés dans l'APK eux aussi. Après un
+   changement de logo : `cd pwa && python tools/dessiner_icone.py`, puis
+   recompiler. La 1.0.9 est la première avec l'haltère vert.
 
 ## Workflow de build
 
