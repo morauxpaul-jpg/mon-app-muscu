@@ -7,7 +7,8 @@ est recevable et de la forme que ça prend. Les choix :
 * **Un exercice est proposé, pas ajouté.** Samsung Health enregistre tout
   seul une marche de dix minutes. Ajoutée d'office, elle compterait comme
   une séance : régularité, défis entre amis, badges.
-* **La musculation est écartée** : l'app la suit déjà, série par série.
+* **La musculation n'est jamais proposée** : l'app la suit déjà, série par
+  série. Ses calories vont au bilan de la séance (core/sante_muscu.py).
 * **Un même exercice peut arriver deux fois**, par deux apps (Samsung Health
   et Basic-Fit) : deux créneaux qui se recouvrent sont le même exercice.
 * **La dépense de la montre ne touche pas la cible calorique** : le facteur
@@ -43,9 +44,9 @@ TYPES = {
     76: ("Autre", "Tennis"), 78: ("Autre", "Volley"), 79: ("Marche", ""),
     83: ("Autre", "Yoga"),
 }
-# Callisthénie, musculation, haltérophilie : déjà suivies dans l'app.
-# Respiration guidée, étirements : pas un cardio.
-ECARTES = {13, 33, 70, 71, 81}
+MUSCU = "Musculation"
+TYPES_MUSCU = {13, 70, 81}  # callisthénie, musculation, haltérophilie
+ECARTES = {33, 71}          # respiration guidée, étirements : pas un cardio
 
 
 def _nombre(v, plafond) -> float:
@@ -111,7 +112,7 @@ def lire_exercices(brut, aujourdhui: date) -> list[dict]:
         duree = round((fin - debut).total_seconds() / 60.0, 4)
         if not 1 <= duree <= 1440:
             continue
-        activite, libelle = TYPES.get(type_, ("Autre", ""))
+        activite, libelle = (MUSCU, "") if type_ in TYPES_MUSCU else TYPES.get(type_, ("Autre", ""))
         # Ailleurs, la « distance » de l'app compte des rounds ou des étages :
         # des kilomètres y seraient faux.
         km = _nombre(x.get("distance_m"), 1_000_000) / 1000 if activite in KM_BASED_ACTIVITES else 0
@@ -126,7 +127,10 @@ def lire_exercices(brut, aujourdhui: date) -> list[dict]:
 
 
 def meme_creneau(a: dict, b: dict) -> bool:
-    """Deux exercices qui se recouvrent sur plus de la moitié du plus court."""
+    """Deux exercices qui se recouvrent sur plus de la moitié du plus court. Une
+    course au milieu de la musculation n'en est pas un double."""
+    if (a["activite"] == MUSCU) != (b["activite"] == MUSCU):
+        return False
     a1, a2, b1, b2 = (lire_instant(x) for x in (a["debut"], a["fin"], b["debut"], b["fin"]))
     if not (a1 and a2 and b1 and b2):
         return False
@@ -178,7 +182,8 @@ def a_proposer(exercices: list, historique: list) -> list[dict]:
     activité, durée à deux minutes près. Une ligne n'en cache qu'un."""
     connu = _cardio_connu(historique, [e for e in exercices if e.get("etat") == "ajoute"])
     out = []
-    for p in sorted((e for e in exercices if e.get("etat") == "propose"), key=lambda e: str(e["debut"])):
+    attente = [e for e in exercices if e.get("etat") == "propose" and e["activite"] != MUSCU]
+    for p in sorted(attente, key=lambda e: str(e["debut"])):
         durees = connu.get((str(p["date"])[:10], p["activite"]), [])
         proche = next((d for d in durees if abs(d - float(p["duree_min"])) <= 2), None)
         if proche is None:

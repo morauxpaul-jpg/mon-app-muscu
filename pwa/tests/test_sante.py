@@ -33,7 +33,7 @@ def _ex(id_="a", type_=56, jour=JOUR, heure=9, duree=30, **k):
 def test_les_types_menent_a_des_activites_que_lapp_connait():
     from core.cardio_activites import ACTIVITES_MAP
     assert {a for a, _ in sante.TYPES.values()} <= set(ACTIVITES_MAP)
-    assert not set(sante.TYPES) & sante.ECARTES
+    assert not set(sante.TYPES) & (sante.ECARTES | sante.TYPES_MUSCU)
 
 
 def test_course_marche_et_natation_arrivent_avec_leurs_mesures():
@@ -44,8 +44,17 @@ def test_course_marche_et_natation_arrivent_avec_leurs_mesures():
                       "duree_min": 30.0, "distance_km": 5.0, "calories": 320, "fc_moy": 148, "etat": "propose"}
 
 
-def test_la_musculation_nest_pas_reprise():
-    assert sante.lire_exercices([_ex("x", t) for t in (13, 33, 70, 71, 81)], JOUR) == []
+def test_la_musculation_est_gardee_mais_jamais_proposee():
+    """Gardée pour le bilan de la séance (tests/test_sante_muscu.py)."""
+    lus = sante.lire_exercices([_ex(f"x{t}", t) for t in (13, 33, 70, 71, 81)], JOUR)
+    assert [(e["source_id"], e["activite"]) for e in lus] == [
+        ("x13", "Musculation"), ("x70", "Musculation"), ("x81", "Musculation")]
+    assert sante.a_proposer([{**e, "id": 1} for e in lus], []) == []
+
+
+def test_une_course_pendant_la_musculation_nest_pas_un_doublon():
+    recus = sante.lire_exercices([_ex("muscu", 70, heure=9, duree=70), _ex("course", 56, heure=9, duree=10)], JOUR)
+    assert [e["source_id"] for e in sante.a_enregistrer(recus, [])] == ["muscu", "course"]
 
 
 def test_un_type_inconnu_devient_autre():

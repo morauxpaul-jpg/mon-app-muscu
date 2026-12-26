@@ -5,7 +5,10 @@ la fin de séance l'écrit, le debrief le relit. Table `session_notes`
 (migration v34), repli sur l'ancien stockage dans le programme.
 """
 import logging
+from datetime import date, timedelta
 
+from core.dates import logical_today_paris
+from core.sante_muscu import a_reconnaitre, mesures
 from core.seance_calques import _purge_old_session_notes
 
 logger = logging.getLogger(__name__)
@@ -28,6 +31,25 @@ def _save_session_note(prog, date_str, seance_name, note):
         logger.warning("session_notes indisponible (%s) — repli sur le programme", e)
     _purge_old_session_notes(prog)
     prog.setdefault("_session_notes", {})[f"{seance_name}|{date_str}"] = note
+
+
+def mesures_montre(date_str, seance_name, note):
+    """Calories et fréquence cardiaque de la montre pendant cette séance, ou
+    None. Cherché une fois la séance finie (bilan enregistré, ou jour passé) :
+    la page se recharge à chaque exercice, inutile d'y ajouter une lecture. Un
+    échec ne prive pas de la page."""
+    if not (note or date_str < logical_today_paris().isoformat()):
+        return None
+    from core.data import SanteIndisponible, heures_des_series, list_exercices_sante
+    lendemain = (date.fromisoformat(date_str) + timedelta(days=1)).isoformat()
+    try:
+        exercices = [e for e in list_exercices_sante([date_str, lendemain]) if a_reconnaitre(e)]
+        return mesures(exercices, heures_des_series([date_str]), date_str, seance_name) if exercices else None
+    except SanteIndisponible:
+        return None
+    except Exception as e:
+        logger.warning("mesures de la montre illisibles : %s", e)
+        return None
 
 
 def _load_session_note(prog, date_str, seance_name):

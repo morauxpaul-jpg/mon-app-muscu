@@ -40,7 +40,7 @@
   </div>
 
   {# ── Bilan enregistré à la fin de cette séance ──────────────── #}
-  {% if session_note %}
+  {% if session_note or montre %}
   <div class="card s-8819f3">
     <div class="label-icon s-eb33bc">
       <svg class="icon icon-sm"><use href="/static/img/icons.svg#clipboard"/></svg>Ton bilan
@@ -61,6 +61,12 @@
         {{ session_note.duration_min }} min{% if vol_curr and session_note.duration_min %}
           · {{ (vol_curr / session_note.duration_min)|round|int }} kg/min{% endif %}
       </div>
+    {% endif %}
+    {% if montre %}
+      <div id="bilan-montre"><div class="label-icon s-272e2c">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="/static/img/icons.svg#heart"/></svg>
+        Montre{% if montre.calories %} · {{ montre.calories }} kcal{% endif %}{% if montre.fc_moy %} · {{ montre.fc_moy }} bpm en moyenne{% endif %}
+      </div></div>
     {% endif %}
   </div>
   {% endif %}

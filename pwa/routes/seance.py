@@ -41,7 +41,7 @@ from core.seance_saisie import (MESSAGE_DATE_A_VENIR, _form_date, _known_exo_nam
                                 _pr_check, _reps_saisies, _rows_from_sets,
                                 _session_totals, date_a_venir)
 from core.seance_cardio import (UNITES_CARDIO, _build_cardio_done)
-from core.bilans_seance import _load_session_note
+from core.bilans_seance import _load_session_note, mesures_montre
 from core.memoire_exo import cle_reglages, completer_cartes, derniere_remarque, reglages_de
 from core.passes_seance import prochaine_passe, seance_de_base
 from core.navigation_seance import _back_to_editor
@@ -303,6 +303,7 @@ def seance():
             for _e in _exos:
                 all_prog_exos.setdefault(_e["name"], _e)
 
+        note = _load_session_note(prog, date_iso, name)
         return render_template(
             "seance_edit.html",
             active="seance",
@@ -332,7 +333,7 @@ def seance():
             auto_rest_timer=auto_rest_timer,
             show_rpe=show_rpe, echauffements_ok=echauffements_disponibles(),
             cardio_done=_build_cardio_done(hist, name, date_iso),
-            session_note=_load_session_note(prog, date_iso, name),
+            session_note=note, montre=mesures_montre(date_iso, name, note),
             body_polygons=get_body_polygons(),
         )
 
@@ -364,6 +365,7 @@ def seance():
             for _e in _exos:
                 all_prog_exos.setdefault(_e["name"], _e)
 
+        note = _load_session_note(prog, date_iso, libre_name)
         return render_template(
             "seance_edit.html",
             active="seance",
@@ -388,7 +390,7 @@ def seance():
             auto_rest_timer=auto_rest_timer,
             show_rpe=show_rpe, echauffements_ok=echauffements_disponibles(),
             cardio_done=_build_cardio_done(hist, libre_name, date_iso),
-            session_note=_load_session_note(prog, date_iso, libre_name),
+            session_note=note, montre=mesures_montre(date_iso, libre_name, note),
             body_polygons=get_body_polygons(),
         )
 
