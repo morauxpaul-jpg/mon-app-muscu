@@ -75,7 +75,8 @@
   - `READ_STEPS` : afficher les pas du jour et de la semaine ;
   - `READ_EXERCISE` : proposer d'ajouter au cardio les exercices de la montre ;
   - `READ_DISTANCE`, `READ_TOTAL_CALORIES_BURNED`, `READ_HEART_RATE` :
-    distance, dépense et fréquence cardiaque moyenne de ces exercices ;
+    distance, dépense et fréquence cardiaque moyenne de ces exercices, et du
+    bilan des séances de musculation ;
   - `READ_WEIGHT` : compléter la courbe de poids, si l'utilisateur le coche.
   Politique : `https://<domaine>/confidentialite#sante`. Ces données ne
   servent jamais à la publicité (interdit par Google) et ne vont pas au

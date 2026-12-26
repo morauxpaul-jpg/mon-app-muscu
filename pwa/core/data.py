@@ -382,8 +382,12 @@ def enregistrer_jours_sante(jours):
     return db.enregistrer_jours_sante(_uid(), jours)
 
 
-def list_exercices_sante():
-    return db.list_exercices_sante(_uid())
+def list_exercices_sante(jours=None):
+    return db.list_exercices_sante(_uid(), jours)
+
+
+def heures_des_series(jours):
+    return db.heures_des_series(_uid(), jours)
 
 
 def enregistrer_exercices_sante(exercices):

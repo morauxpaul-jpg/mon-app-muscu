@@ -8,6 +8,7 @@ reste de l'app n'en sait rien ; le manque est signalé à /admin.
 import datetime as _dt
 
 from core.db_base import _fetch_all, get_client
+from core.hist import CARDIO_PREFIX
 
 TABLE_LIAISON = "sante_liaison"
 TABLE_JOURS = "sante_jours"
@@ -70,13 +71,25 @@ def enregistrer_jours_sante(user_id: str, jours: list[dict]) -> None:
             on_conflict="user_id,date").execute()
 
 
-def list_exercices_sante(user_id: str) -> list[dict]:
-    lignes = _sante(lambda: _fetch_all(lambda: (
-        get_client().table(TABLE_EXERCICES).select(COLONNES_EXERCICES_SANTE)
-        .eq("user_id", user_id).order("id"))))
+def list_exercices_sante(user_id: str, jours: list[str] | None = None) -> list[dict]:
+    """Tous les exercices reçus, ou seulement ceux de ces jours."""
+    def requete():
+        q = get_client().table(TABLE_EXERCICES).select(COLONNES_EXERCICES_SANTE).eq("user_id", user_id)
+        return (q if jours is None else q.in_("date", jours)).order("id")
+    lignes = _sante(lambda: _fetch_all(requete))
     for r in lignes:       # PostgreSQL rend un `numeric` en nombre ou en texte
         r["duree_min"], r["distance_km"] = float(r["duree_min"]), float(r["distance_km"])
     return lignes
+
+
+def heures_des_series(user_id: str, jours: list[str]) -> list[dict]:
+    """Quand chaque série de musculation de ces jours a été notée."""
+    if not jours:
+        return []
+    lignes = _fetch_all(lambda: (
+        get_client().table("history").select("date, seance, exercice, created_at")
+        .eq("user_id", user_id).in_("date", jours).order("id")))
+    return [r for r in lignes if not str(r["exercice"]).startswith(CARDIO_PREFIX)]
 
 
 def enregistrer_exercices_sante(user_id: str, exercices: list[dict]) -> None:

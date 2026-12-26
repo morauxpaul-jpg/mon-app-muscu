@@ -84,7 +84,7 @@
   <section class="card" id="exercices" aria-label="Exercices de la montre">
     <h2 class="sa-surtitre">Exercices à ajouter{% if proposes %} · {{ proposes|length }}{% endif %}</h2>
     {% if not proposes %}
-      <p class="sa-texte">Rien en attente. Un exercice enregistré par ta montre apparaîtra ici, prêt à rejoindre ton cardio. La musculation n'est pas reprise&nbsp;: tu la notes déjà dans tes séances.</p>
+      <p class="sa-texte">Rien en attente. Un exercice enregistré par ta montre apparaîtra ici, prêt à rejoindre ton cardio.</p>
     {% else %}
       <ul class="sa-exos">
       {% for e in proposes %}
@@ -103,6 +103,7 @@
       {% endif %}
       <p class="sa-aide">Un exercice ajouté compte comme une séance de cardio, y compris dans les défis entre amis. Sa dépense ne change pas ton objectif de calories, qui tient déjà compte de ton activité.</p>
     {% endif %}
+    <p class="sa-aide">Ta musculation n'est pas à ajouter&nbsp;: tu la notes déjà. Ses calories et ta fréquence cardiaque s'affichent dans le bilan de la séance{% if muscu %} (dernière reconnue&nbsp;: <a href="/seance?date={{ muscu[0] }}">{{ muscu[1] }}, {{ muscu[0]|jour_mois }}</a>){% endif %}.</p>
   </section>
 
   {# ── Arrêter ────────────────────────────────────────────────── #}

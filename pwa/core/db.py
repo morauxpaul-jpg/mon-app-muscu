@@ -122,7 +122,7 @@ from core.db_photos import (
 from core.db_sante import (
     SanteIndisponible, delier_montre, effacer_sante, enregistrer_exercices_sante,
     enregistrer_jours_sante, export_sante, lier_montre, lire_liaison, list_exercices_sante,
-    list_jours_sante, marquer_exercice_sante, noter_synchro,
+    heures_des_series, list_jours_sante, marquer_exercice_sante, noter_synchro,
     COLONNES_EXERCICES_SANTE, TABLE_EXERCICES, TABLE_JOURS, TABLE_LIAISON, _sante, _maintenant,
 )
 

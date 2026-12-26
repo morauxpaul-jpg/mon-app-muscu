@@ -20,6 +20,7 @@ from flask import Blueprint, jsonify, redirect, render_template, request, url_fo
 from core.data import (
     SanteIndisponible, append_exo_rows, delete_body_weight, delete_exo_rows, delier_montre,
     effacer_sante, enregistrer_exercices_sante, enregistrer_jours_sante, get_hist, get_profile,
+    heures_des_series,
     lier_montre, lire_liaison, list_body_weight, list_exercices_sante, list_jours_sante,
     marquer_exercice_sante, noter_synchro, upsert_body_weight, _uid,
 )
@@ -31,6 +32,7 @@ from core.sante import (
     a_enregistrer, a_proposer, est_la_ligne, lire_exercices, lire_pas, lire_pesees,
     ligne_historique, quand, resume_pas,
 )
+from core.sante_muscu import jours_utiles, reconnues
 
 logger = logging.getLogger(__name__)
 
@@ -43,15 +45,24 @@ def _erreur(quoi: str, e: Exception):
                            message="Ça n'a pas marché, rien n'est perdu. Réessaie dans un instant."), 503
 
 
+def _en_attente(exercices: list) -> tuple[list, dict]:
+    """(exercices à proposer, {id: (date, séance)} de la musculation reconnue)."""
+    if not exercices:
+        return [], {}
+    muscu = reconnues(exercices, heures_des_series(jours_utiles(exercices)))
+    return [e for e in a_proposer(exercices, get_hist()) if e["id"] not in muscu], muscu
+
+
 @bp.route("/sante")
 def index():
     contexte = {"dispo": True, "liaison": None, "pas": None, "proposes": []}
     try:
         liaison = lire_liaison()
         exercices, jours = list_exercices_sante(), list_jours_sante()
-        proposes = a_proposer(exercices, get_hist()) if exercices else []
+        proposes, muscu = _en_attente(exercices)
         contexte.update(
             liaison=liaison, pas=resume_pas(jours, today_paris()), proposes=proposes,
+            muscu=max(muscu.values(), default=None),
             synchro=quand((liaison or {}).get("synchro_le")),
             donnees=bool(liaison or exercices or jours))
     except SanteIndisponible:
@@ -115,7 +126,7 @@ def synchro():
             anciens = {c["source_id"] for c in connus}
             nouveaux = 0
             if any(e["source_id"] not in anciens for e in ecrits):
-                nouveaux = sum(1 for p in a_proposer(list_exercices_sante(), get_hist())
+                nouveaux = sum(1 for p in _en_attente(list_exercices_sante())[0]
                                if p["source_id"] not in anciens)
     except SanteIndisponible:
         return jsonify(ok=False, error="indisponible"), 503
@@ -129,7 +140,7 @@ def _ajouter(choisis) -> None:
     """Ajoute au cardio les exercices proposés que `choisis` retient. La liste
     est relue sous verrou : un double appui n'ajoute pas deux fois."""
     with verrou("sante", _uid()):
-        a_faire = [e for e in a_proposer(list_exercices_sante(), get_hist()) if choisis(e)]
+        a_faire = [e for e in _en_attente(list_exercices_sante())[0] if choisis(e)]
         poids = (get_profile() or {}).get("poids_kg") if a_faire else 0
         for ex in reversed(a_faire):        # du plus ancien au plus récent
             ligne = ligne_historique(ex, poids)
