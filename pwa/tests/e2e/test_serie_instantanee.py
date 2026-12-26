@@ -87,8 +87,10 @@ def test_la_serie_est_confirmee_sans_attendre_le_serveur(serveur, navigateur):
     delais = [_serie_faite(pg, 5, 100) for _ in range(3)]
     assert max(delais) < 300, delais                              # avant : la réponse du serveur
     assert "done" in carte.get_attribute("class")                  # carte verte tout de suite
-    sync_ok = carte.locator(".exo-suivant").is_visible()
-    assert sync_ok, "« Exercice suivant » après la dernière série, sans attendre"
+    # « Exercice suivant » sans attendre le serveur, qui ne répond pas. Alpine ne
+    # l'affiche qu'à l'image suivante (x-show) : le regarder dans l'instant
+    # échouait sur une machine chargée (main rouge le 26/12, déploiement sauté).
+    carte.locator(".exo-suivant").wait_for(state="visible", timeout=3000)
     # Rien n'est en base, mais tout est dans la file du téléphone.
     assert _series(serveur) == []
     file = pg.evaluate("JSON.parse(localStorage.getItem('muscu_offline_queue'))")
